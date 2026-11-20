@@ -1,0 +1,18 @@
+# Pinned Python dependencies for CS2-ML-Project (ML-2026)
+# Note: Before final submission, verify/update exact pinned versions from the team's
+# active execution environment via `pip freeze`.
+
+# Core data & scientific stack (used in Week 1 EDA)
+numpy==2.2.3
+pandas==2.2.3
+pyarrow==19.0.1
+scipy==1.15.2
+matplotlib==3.10.1
+awpy==2.0.2
+
+# Modeling, calibration & explainability (Weeks 2-4)
+scikit-learn==1.6.1
+lightgbm==4.6.0
+xgboost==2.1.4
+shap==0.47.1
+jupyter==1.1.1

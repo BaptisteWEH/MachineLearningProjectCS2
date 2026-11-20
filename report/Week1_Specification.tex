@@ -1,0 +1,149 @@
+\documentclass[10pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=0.65in,top=0.6in,bottom=0.6in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{microtype}
+\usepackage{parskip}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  urlcolor=blue!60!black,
+  citecolor=blue!60!black
+}
+
+\titleformat{\section}{\large\bfseries\color{blue!45!black}}{\thesection.}{0.5em}{}[\vspace{-0.4em}\rule{\linewidth}{0.4pt}]
+\titlespacing*{\section}{0pt}{7pt}{3pt}
+\titlespacing*{\subsection}{0pt}{4pt}{2pt}
+\setlist[itemize]{noitemsep, topsep=1pt, leftmargin=1.4em}
+\setlist[enumerate]{noitemsep, topsep=1pt, leftmargin=1.4em}
+\setlength{\parskip}{3pt}
+\setlength{\parindent}{0pt}
+
+\begin{document}
+
+\begin{center}
+  {\LARGE\bfseries Week 1 Project Specification — ML-2026}\\[4pt]
+  {\large ESILV A4 — Data \& AI Engineering Major \quad|\quad Group \texttt{[TO FILL: Group XX]}}
+\end{center}
+\vspace{-4pt}
+
+% ============================================================================
+\section{Project Title}
+\textbf{Real-Time Round-Win Probability Prediction and Tactical Explainability (``Coach Mode'') in Counter-Strike 2.}
+
+% ============================================================================
+\section{Team Members}
+\begin{itemize}
+  \item \textbf{Timoth\'ee Soulez Barselo} --- Data \& AI Engineering (\texttt{timothee.soulez\_barselo@edu.devinci.fr})
+  \item \textbf{Baptiste Wehry} --- Data \& AI Engineering (\texttt{baptiste.wehry@edu.devinci.fr})
+  \item \textbf{Alexandre Flavigny} --- Data \& AI Engineering (\texttt{alexandre.flavigny@edu.devinci.fr})
+\end{itemize}
+
+% ============================================================================
+\section{Context and Motivation}
+\textbf{Domain Primer (CS2 Rules):} \textit{Counter-Strike 2} (CS2) is a 5-versus-5 tactical first-person shooter played over short, independent rounds (first team to 13 rounds wins; sides switch after 12). Counter-Terrorists (\textbf{CT}, defenders) guard two objective zones (\textbf{Bombsite A} and \textbf{Bombsite B}) against Terrorists (\textbf{T}, attackers) carrying a C4 explosive. Each round opens with a brief \textbf{freeze-time} buy phase (starting from a low-budget \textbf{pistol round} each half) followed by a \textbf{115\,s} live clock; if T plants the bomb on Site A or B, a \textbf{40\,s} detonation timer replaces the clock and CTs must retake and \textbf{defuse} it. CTs win by eliminating all Ts before a plant, defusing the bomb, or letting the 115\,s timer expire; Ts win by eliminating all CTs or detonating the bomb.
+
+\textbf{Motivation \& Link to Data \& AI:} Every kill, bomb plant, or site rotation rapidly alters round outcomes, yet coaches and broadcast analysts lack a standardized probability scale to quantify the tactical impact of in-round events. Unlike physical sports, CS2 produces rich, structured game-state telemetry. This project directly connects to the \textbf{Data \& AI} major by combining large-scale tabular data engineering ($\approx 4.77\text{M}$ states), probabilistic classification and calibration, strict anti-leakage validation, and Explainable AI (\textbf{SHAP}) to turn raw telemetry into an actionable ``Coach Mode'' diagnostic tool.
+
+% ============================================================================
+\section{Problem Statement}
+Raw win-probability curves alone have limited operational utility unless they are both \textbf{well-calibrated} and \textbf{interpretable} without leaking future match or round information. Our central research question is:
+\begin{quote}
+\vspace{-3pt}
+\textit{To what extent can supervised machine learning models trained on mid-round CS2 telemetry estimate well-calibrated, real-time CT round-win probabilities $\hat{P}(y=1 \mid x_t)$ under strict chronological match-level splits, and how effectively can post-hoc SHAP attributions quantify the tactical drivers of instantaneous Win Probability Swings?}
+\vspace{-3pt}
+\end{quote}
+
+% ============================================================================
+\section{Project Objectives}
+\begin{enumerate}
+  \item \textbf{Leak-Free Engineering Pipeline:} Implement reproducible, RAM-safe ingestion and preprocessing on CS2RB v1.0 strictly honoring frozen chronological match-level partitions and zero-leakage pipelines.
+  \item \textbf{Beat Baselines \& Benchmark SOTA:} Outperform our Logistic Regression and Random Forest baselines on test Log-Loss using tuned gradient-boosted trees (LightGBM/XGBoost) and one literature-backed advanced model (e.g., MLP or permutation-invariant Deep Sets), benchmarking against CS2RB v1.0 reference test Log-Loss ($\mathbf{0.445\text{--}0.461}$ across the 7 maps; e.g., Mirage: $0.4488$ XGBoost, $0.4486$ Set Transformer).
+  \item \textbf{Probability Calibration:} Achieve well-calibrated probabilities tracked via \textbf{Brier Score} (CS2RB ensemble reference: $0.1496\text{--}0.1566$) and 10-bin \textbf{Expected Calibration Error (ECE)} (reference: $0.0065\text{--}0.0164$), alongside \textbf{ROC-AUC} (reference: $0.849\text{--}0.864$).
+  \item \textbf{SHAP ``Coach Mode'':} Rather than training an ungrounded recommendation model without ground truth, apply TreeSHAP/SHAP on our best calibrated model to decompose state-to-state \textit{Win Probability Swings} ($\Delta \hat{p}_t = \hat{p}_t - \hat{p}_{t-1}$) into concrete tactical feature contributions (player advantage, HP, economy, bomb timer, positioning).
+\end{enumerate}
+
+% ============================================================================
+\section{Dataset Description}
+\textbf{Source, License \& Volumetry:} We use \textbf{CS2RB v1.0} (\textit{Counter-Strike 2 Round-Win Benchmark}, William Bishop, Sept.~2026), archived on Zenodo (\href{https://doi.org/10.5281/zenodo.22970589}{\texttt{doi:10.5281/zenodo.22970589}}, \textbf{CC BY 4.0}) with reference code on GitHub (\href{https://github.com/williambishop-research/cs2rb}{\texttt{williambishop-research/cs2rb}}, MIT). It spans \textbf{4,768,984 live states}, \textbf{273,053 rounds}, \textbf{12,742 map recordings}, and \textbf{5,725 professional matches} (22 Jan--18 Aug 2026) across \textbf{7 maps}: Dust2 (980,813 states / 55,245 rounds), Mirage (799,712 / 47,837), Nuke (767,221 / 44,797), Ancient (738,019 / 45,185), Inferno (628,740 / 33,361), Anubis (435,812 / 24,315), and Overpass (418,667 / 22,313). Total compressed size is $\approx 1.36\text{ GB}$ across 136 columns.
+
+\textbf{Feature Families \& Target:} Target \texttt{label\_ct} $\in \{0,1\}$ indicates whether CT wins the round (round-level CT win rate ranges from 48.3\% on Anubis to 55.8\% on Overpass; 54.0\% on Mirage). Each snapshot provides:
+\begin{itemize}
+  \item \textbf{28 Team-Level Aggregates:} Living players and total HP per side (\texttt{ct/t\_alive}, \texttt{ct/t\_hp}); elapsed time, bomb planted flag, plant site (\texttt{site\_a/b}), time since plant; freeze-end equipment value (\texttt{ct/t\_equip}), buy class (\texttt{ct/t\_buy}), pistol flag (\texttt{is\_pistol}); min/mean distances to Sites A/B (using training-only bombsite centers), on-site counts, and horizontal/vertical spread.
+  \item \textbf{10 Individual-Player Token Slots (5 per side, \texttt{p0\_*}--\texttt{p9\_*}):} Side, 3D coordinates ($x,y,z$), view yaw ($\cos/\sin$), normalized HP ($[0,1]$), alive flag, and trailing horizontal velocity ($v_x, v_y$). No persistent player IDs are included.
+\end{itemize}
+
+\textbf{Causal Eligibility Filtering \& Verified EDA Findings (\texttt{EDA.ipynb}):} CS2RB removes \textbf{328,264} post-decision/invalid states (\textbf{6.4\%}) using strictly tick-local rules (0 CT alive; 0 T alive without plant; $\ge 40\text{\,s}$ post-plant; $\ge 115\text{\,s}$ without plant; $>5$ living entities; unobserved freeze-end). Our Week~1 EDA across all 7 maps and Mirage deep dive surfaced three critical data-quality findings:
+\begin{itemize}
+  \item \textbf{Sentinel Code in Buy Class:} \texttt{ct\_buy} and \texttt{t\_buy} contain integer code \texttt{-1} in exactly \textbf{0.63\%} of round-weighted Mirage states on both sides, matching the exact \textbf{0.63\%} \texttt{NaN} rate in \texttt{ct\_equip}/\texttt{t\_equip}. Thus \texttt{-1} is a missing-economy sentinel (not a numeric tier), while code \texttt{0} (8.80\% on both sides) matches \texttt{is\_pistol} ($\approx 0.09$).
+  \item \textbf{Structural Missingness:} On Mirage, \texttt{t\_min\_dA/B} and \texttt{t\_mean\_dA/B} are missing in \textbf{1.83\%} of states—structurally expected when \texttt{t\_alive == 0} post-plant.
+  \item \textbf{Zero-Padded Dead Slots:} \texttt{p0\_alive..p9\_alive} averages 0.79 ($\approx 21\%$ dead slots). Dead slots zero-pad spatial/kinematic coordinates, which distorts map averages and violates $\cos^2+\sin^2=1$ unless filtered to \texttt{alive == 1} (while retaining dead slots for \texttt{hp}, \texttt{side}, \texttt{alive}).
+\end{itemize}
+
+\textbf{Rejection of External Dataset Merging:} We explicitly rejected merging CS2RB with external round-economy or historical team Elo datasets for two reasons: (1) \textbf{no reliable join keys}, as CS2RB strips team/player identifiers by design, and (2) \textbf{severe temporal leakage risk} from future or tournament-level aggregates. CS2RB is already self-sufficient with built-in freeze-end economy features.
+
+\textbf{Concrete Limitations:} (1) $\approx 5\text{\,s}$ sampling interval misses sub-5\,s events and lags observed plant/kill times; (2) omits weapons, grenades/utility, post-freeze money, and audio; (3) eligibility rules cannot detect bomb defusals, leaving $\approx 0.72\%$ ($\approx 0.7\%$) residual post-defusal states (median 2.9\,s); (4) uneven monthly coverage across Jan--Aug 2026 (peaking in March; Overpass test ends 3 Jul 2026); (5) loading all 7 maps (136 columns) simultaneously strains standard RAM, requiring per-map or chunked processing.
+
+% ============================================================================
+\section{Machine Learning Task}
+Live round-win prediction is formulated as \textbf{supervised binary classification} with probabilistic output. Given live state features $x_t \in \mathbb{R}^d$ at timestamp $t$ and final round outcome $y \in \{0,1\}$ ($1 = \text{CT win}$), we estimate calibrated conditional probabilities $\hat{p}_t = \hat{P}(y = 1 \mid x_t) \in [0, 1]$. Identifiers (\texttt{demo\_id}, \texttt{match\_id}, \texttt{round\_num}, \texttt{tick}, \texttt{fe\_tick}) and post-round metadata (\texttt{win\_reason}) are strictly excluded from $x_t$.
+
+% ============================================================================
+\section{Baseline Strategy}
+Before advancing to gradient boosting or set neural networks, we will implement two complementary baselines per map (starting on Mirage) on the \textbf{28 team-level aggregate features}:
+\begin{enumerate}
+  \item \textbf{L2-Regularized Logistic Regression:} Simple, fast, reproducible linear reference that naturally yields well-calibrated baseline probabilities and interpretable feature weights.
+  \item \textbf{Random Forest Classifier (regularized depth):} Non-linear tabular baseline to test whether interactions identified in EDA (e.g., \texttt{planted} $\times$ \texttt{alive\_adv} $\times$ \texttt{time\_since\_plant}) yield immediate Log-Loss gains over a linear boundary.
+\end{enumerate}
+\textbf{Preprocessing Contract:} Inside a scikit-learn \texttt{ColumnTransformer}/\texttt{Pipeline}, we will treat \texttt{ct\_buy} and \texttt{t\_buy} as \textbf{categorical variables} via One-Hot Encoding with \texttt{-1} as an explicit \texttt{unknown} category (preventing linear models from ordering \texttt{-1} below pistol rounds), impute structural NaNs (\texttt{ct/t\_equip}, \texttt{t\_*\_dA/B}) with training-fold statistics plus missingness indicators, and standardize numeric features for Logistic Regression.
+
+% ============================================================================
+\section{Evaluation Strategy}
+\textbf{Metrics:} Standard accuracy ignores probability confidence and is insufficient for tactical analytics. We evaluate using:
+\begin{itemize}
+  \item \textbf{Log-Loss (Primary):} Natural-log binary cross-entropy with predictions clipped to $[10^{-6}, 1 - 10^{-6}]$, matching the official CS2RB protocol. We report state-weighted Log-Loss (primary) and round-weighted Log-Loss as a sensitivity check.
+  \item \textbf{Brier Score \& 10-Bin ECE:} Strictly proper squared-error calibration metric and binned reliability error, essential to trust SHAP \textit{Win Probability Swings}.
+  \item \textbf{ROC-AUC:} Threshold-independent discrimination between CT-winning and T-winning states.
+\end{itemize}
+
+\textbf{Strict Anti-Leakage Protocol:}
+\begin{itemize}
+  \item \textbf{Forbidden Practices:} Random row-level splits (\texttt{train\_test\_split} on states, which leak correlated 5\,s snapshots from the same round/match), whole-round feature averages, and post-round columns (\texttt{win\_reason}).
+  \item \textbf{Frozen Chronological Match Splits:} We strictly follow CS2RB's per-map chronological \textbf{70\% / 15\% / 15\%} train/validation/test split (\texttt{data/splits.parquet}), keeping all states of a \texttt{match\_id} in a single partition with every test match strictly later than training and validation matches.
+  \item \textbf{Grouped Cross-Validation \& Pipeline Isolation:} Hyperparameter tuning and feature selection on the training set use \textbf{\texttt{GroupKFold} by \texttt{match\_id}}. Every imputer, scaler, encoder, and selector is fitted exclusively on training folds inside a scikit-learn \texttt{Pipeline}. Any development subsampling is performed by \textbf{complete matches}, never random rows.
+\end{itemize}
+
+% ============================================================================
+\section{Initial Work Plan}
+Code ownership is partitioned into three independent modules (tracked in \texttt{ai\_governance/CONTRIBUTIONS.md}):
+
+\vspace{2pt}
+\begin{tabularx}{\linewidth}{@{}l l X X@{}}
+\toprule
+\textbf{Module} & \textbf{Owner} & \textbf{Technical Scope} & \textbf{Key Deliverables} \\
+\midrule
+M1: Data \& Anti-Leakage & Timoth\'ee Soulez Barselo & RAM-safe per-map ingestion, EDA, missingness/sentinel audit, match-level splits \& \texttt{GroupKFold} (\texttt{random\_state=42}). & \texttt{notebooks/01\_ingestion\_eda.ipynb}, verified splits. \\
+M2: Features \& Baselines & Baptiste Wehry & Domain features (alive/HP/equip diffs, bomb/time interactions), leak-free \texttt{Pipeline}, LogReg \& RF baselines, AutoML v0.1. & \texttt{notebooks/02\_features\_baselines.ipynb}, baseline table. \\
+M3: Advanced Models \& SHAP & Alexandre Flavigny & LightGBM/XGBoost + 1 literature-backed model (MLP/Deep Sets), calibration (Brier/ECE), SHAP ``Coach Mode''. & \texttt{notebooks/03\_models\_shap.ipynb}, calibration \& SHAP plots. \\
+\bottomrule
+\end{tabularx}
+
+\vspace{4pt}
+\textbf{Four-Week Milestone Schedule:}
+\begin{itemize}
+  \item \textbf{Week 1 (15\%):} Topic scoping, CS2RB audit, 7-map + Mirage EDA, repo \& AI governance setup, Week~1 Specification.
+  \item \textbf{Week 2 (25\%):} Leak-free preprocessing \texttt{Pipeline}, engineered aggregate features, Logistic Regression \& Random Forest baselines on Mirage and multi-map validation.
+  \item \textbf{Week 3 (30\%):} Tuned LightGBM/XGBoost + literature-backed model (MLP/Deep Sets), feature selection, probability calibration, error/slice analysis (pre- vs. post-plant, late rounds).
+  \item \textbf{Week 4 (30\%):} Final held-out chronological test evaluation, SHAP ``Coach Mode'' round-review case studies, final LaTeX report, governance audit completion, and oral defense.
+\end{itemize}
+
+\end{document}

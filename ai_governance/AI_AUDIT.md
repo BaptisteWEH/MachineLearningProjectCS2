@@ -1,33 +1,19 @@
-# AI Audit ("Catch & Correct")
+# AI Governance — Audit Log (`AI_AUDIT.md`)
 
-Concrete flaws found in AI outputs and how we fixed them (target: at least 4, at least 1 per student).
+> **Governance Rule:** Document at least **4 substantive flaws** detected in AI-generated outputs and corrected by the team (minimum 1 entry per student).
 
 ---
-
-## Template
-
-- **Author:**
-- **Date:**
-- **Related prompt:** PROMPT_LOG Entry N
-- **Flaw detected:** what the AI produced and why it is wrong
-- **Root cause:** why the AI made this mistake
-- **Fix:** what we changed (commit / file / cell)
-- **Verification:** how we checked the fix works (metric before / after, test)
-
-
-
-# AI Governance — Audit Log (EDA)
 
 ## Audit Entry #1 — Continuous Statistics Computed on Sentinel-Coded Categorical Features (`ct_buy`, `t_buy`)
 
 * **Author:** Timothée Soulez Barselo
-* **Module / File:** `notebooks/EDA.ipynb` (Section 2 — Mirage feature glossary & summary statistics)
+* **Module / File:** `EDA.ipynb` (Section 2 — Mirage feature glossary & summary statistics)
 * **Date:** 2026-11-20
 * **Severity:** Substantive (Statistical Validity)
 
 ### 1. Flaw Detected in AI Output
 
-In the EDA summary table for `de_mirage.parquet`, the AI-generated loop computed round-weighted continuous summary statistics (`Mean`, `Std`, `Min`, `Max`) for every numeric column not explicitly excluded. Consequently, `ct_buy` and `t_buy` were summarized with a mean (`3.25` and `3.08`) and standard deviation (`1.35` and `1.38`), with a minimum value of `-1.00`.
+In the EDA summary table for `data/states/de_mirage.parquet`, the AI-generated loop computed round-weighted continuous summary statistics (`Mean`, `Std`, `Min`, `Max`) for every numeric column not explicitly excluded. Consequently, `ct_buy` and `t_buy` were summarized with a mean (`3.25` and `3.08`) and standard deviation (`1.35` and `1.38`), with a minimum value of `-1.00`.
 
 ### 2. Root-Cause Analysis
 
@@ -72,7 +58,7 @@ display(pd.DataFrame(buy_dist).fillna(0).rename_axis('Code (-1 = unknown)'))
 
 ### 4. Verification & Impact
 
-Executing the fixed cell produced the following round-weighted distribution on `de_mirage.parquet`:
+Executing the fixed cell produced the following round-weighted distribution on `data/states/de_mirage.parquet`:
 
 | Code (`-1` = unknown) | `ct_buy` (%) | `t_buy` (%) |
 | :--- | :---: | :---: |
@@ -85,14 +71,14 @@ Executing the fixed cell produced the following round-weighted distribution on `
 
 * **Cross-validation of sentinel code:** `-1.0` represents exactly **0.63%** on both sides, matching the exact **0.63%** missingness observed in `ct_equip` and `t_equip`. This empirically confirms that `-1` is a missing-economy sentinel rather than a valid buy tier.
 * **Domain sanity check:** Code `0.0` accounts for **8.80%** symmetrically on both CT and T sides, aligning with the `is_pistol` round share (`~0.09`).
-* **Downstream preprocessing impact (Week 2):** Prevents linear/tabular models (e.g., Logistic Regression) from interpreting `-1` as a numeric value below a pistol round; `ct_buy` and `t_buy` will be explicitly handled as categorical variables (e.g., One-Hot Encoded with `-1` as a dedicated "unknown" category).
+* **Downstream preprocessing impact (Week 2):** Prevents linear/tabular models (e.g., Logistic Regression) from interpreting `-1` as a numeric value below a pistol round; `ct_buy` and `t_buy` will be explicitly handled as categorical variables (One-Hot Encoded with `-1` as a dedicated `"unknown"` category).
 
 ---
 
 ## Audit Entry #2 — Zero-Padded Dead Player Slots Distorting Spatial & Kinematic Summary Statistics
 
 * **Author:** Timothée Soulez Barselo
-* **Module / File:** `notebooks/EDA.ipynb` (Section 2 — Player measurements table)
+* **Module / File:** `EDA.ipynb` (Section 2 — Player measurements table)
 * **Date:** 2026-11-20
 * **Severity:** Substantive (Domain & Geometric Bias)
 
@@ -144,3 +130,25 @@ for suffix, meaning in player_descriptions.items():
 
 * Added an explicit `Scope` column (`Alive only` vs. `All 10 slots`) in the summary table.
 * Preserves full-slot HP statistics (`hp` includes dead players at `0`) while ensuring spatial coordinates, view angles, and velocities reflect genuine in-game positions, aligning the summary table with the downstream `get_positions()` radar heatmaps.
+
+---
+
+## Audit Entry #3 — `[TO FILL: Week 2 — Preprocessing / Baseline Audit]`
+
+* **Author:** Baptiste Wehry
+* **Module / File:** `notebooks/02_features_baselines.ipynb`
+* **Date:** `[TO FILL]`
+* **Severity:** `[TO FILL]`
+
+*(To be completed during Week 2 implementation.)*
+
+---
+
+## Audit Entry #4 — `[TO FILL: Week 3 — Advanced Modeling / SHAP Audit]`
+
+* **Author:** Alexandre Flavigny
+* **Module / File:** `notebooks/03_models_shap.ipynb`
+* **Date:** `[TO FILL]`
+* **Severity:** `[TO FILL]`
+
+*(To be completed during Week 3 implementation.)*

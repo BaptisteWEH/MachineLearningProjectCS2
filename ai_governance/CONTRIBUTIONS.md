@@ -1,0 +1,12 @@
+# Contributions
+
+Team of 3 students. The pipeline is split into 3 modules, one owner per module.
+Each owner wrote at least one entry in both `PROMPT_LOG.md` and `AI_AUDIT.md`.
+
+| Module | Owner | Scope | Main files |
+|---|---|---|---|
+| 1. Data & Anti-Leakage | NAME 1 | Memory-efficient ingestion, EDA, missing values and outliers, match-level splits (GroupKFold on `match_id`, chronological 70/15/15) | `notebooks/01_ingestion_eda.ipynb` |
+| 2. Features & Baselines | NAME 2 | Domain feature engineering (economy differential, man advantage, bomb/time), leakage-free scikit-learn pipeline, baselines (Logistic Regression, Random Forest), AutoML v0.1 | `notebooks/02_features_baselines.ipynb` |
+| 3. Advanced Models & SHAP | NAME 3 | LightGBM / XGBoost, one out-of-course model backed by a paper, probability calibration, SHAP analysis ("Coach Mode") | `notebooks/03_models_shap.ipynb` |
+
+**Shared rules:** fixed random seed (`random_state=42`), relative paths only, all preprocessing fitted on the training partition only.

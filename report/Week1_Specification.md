@@ -12,7 +12,7 @@
 
 ## 2. Team Members
 
-- **Timothée Soulez Barselo** — Data & AI Engineering (`timothee.soulez_barselo@edu.devinci.fr`)
+- **Timothée Soulez Barselo** — Data & AI Engineering (`timothee.barselo@edu.devinci.fr`)
 - **Baptiste Wehry** — Data & AI Engineering (`baptiste.wehry@edu.devinci.fr`)
 - **Alexandre Flavigny** — Data & AI Engineering (`alexandre.flavigny@edu.devinci.fr`)
 

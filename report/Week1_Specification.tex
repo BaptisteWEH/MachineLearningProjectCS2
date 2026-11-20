@@ -128,15 +128,18 @@ Before advancing to gradient boosting or set neural networks, we will implement 
 Code ownership is partitioned into three independent modules (tracked in \texttt{ai\_governance/CONTRIBUTIONS.md}):
 
 \vspace{2pt}
-\begin{tabularx}{\linewidth}{@{}l l X X@{}}
+{\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\linewidth}{@{} >{\raggedright\arraybackslash}p{2.8cm} >{\raggedright\arraybackslash}p{2.6cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{4.1cm} @{}}
 \toprule
 \textbf{Module} & \textbf{Owner} & \textbf{Technical Scope} & \textbf{Key Deliverables} \\
 \midrule
-M1: Data \& Anti-Leakage & Timoth\'ee Soulez Barselo & RAM-safe per-map ingestion, EDA, missingness/sentinel audit, match-level splits \& \texttt{GroupKFold} (\texttt{random\_state=42}). & \texttt{notebooks/01\_ingestion\_eda.ipynb}, verified splits. \\
-M2: Features \& Baselines & Baptiste Wehry & Domain features (alive/HP/equip diffs, bomb/time interactions), leak-free \texttt{Pipeline}, LogReg \& RF baselines, AutoML v0.1. & \texttt{notebooks/02\_features\_baselines.ipynb}, baseline table. \\
-M3: Advanced Models \& SHAP & Alexandre Flavigny & LightGBM/XGBoost + 1 literature-backed model (MLP/Deep Sets), calibration (Brier/ECE), SHAP ``Coach Mode''. & \texttt{notebooks/03\_models\_shap.ipynb}, calibration \& SHAP plots. \\
+M1: Data \& Anti-Leakage & Timoth\'ee Soulez Barselo & RAM-safe per-map ingestion, EDA, missingness/sentinel audit, match-level splits \& \texttt{GroupKFold} (\texttt{random\_state=42}). & \texttt{\footnotesize notebooks/\allowbreak 01\_ingestion\_\allowbreak eda.ipynb}, verified splits. \\
+M2: Features \& Baselines & Baptiste Wehry & Domain features (alive/HP/equip diffs, bomb/time interactions), leak-free \texttt{Pipeline}, LogReg \& RF baselines, AutoML v0.1. & \texttt{\footnotesize notebooks/\allowbreak 02\_features\_\allowbreak baselines.ipynb}, baseline table. \\
+M3: Advanced Models \& SHAP & Alexandre Flavigny & LightGBM/XGBoost + 1 literature-backed model (MLP/Deep Sets), calibration (Brier/ECE), SHAP ``Coach Mode''. & \texttt{\footnotesize notebooks/\allowbreak 03\_models\_\allowbreak shap.ipynb}, calibration \& SHAP plots. \\
 \bottomrule
 \end{tabularx}
+}
 
 \vspace{4pt}
 \textbf{Four-Week Milestone Schedule:}

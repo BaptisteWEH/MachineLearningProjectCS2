@@ -12,9 +12,9 @@
 
 ## 2. Team Members
 
-- **Timothée Soulez Barselo** — Data & AI Engineering (`timothee.barselo@edu.devinci.fr`)
-- **Baptiste Wehry** — Data & AI Engineering (`baptiste.wehry@edu.devinci.fr`)
-- **Alexandre Flavigny** — Data & AI Engineering (`alexandre.flavigny@edu.devinci.fr`)
+- **Timothée Soulez Barselo** — Data and AI (`timothee.barselo@edu.devinci.fr`)
+- **Baptiste Wehry** — Data and AI (`baptiste.wehry@edu.devinci.fr`)
+- **Alexandre Flavigny** — Data and AI (`alexandre.flavigny@edu.devinci.fr`)
 
 ---
 
@@ -31,6 +31,8 @@
 Raw win-probability curves alone have limited operational utility unless they are both **well-calibrated** and **interpretable** without leaking future match or round information. Our central research question is:
 
 > *To what extent can supervised machine learning models trained on mid-round CS2 telemetry estimate well-calibrated, real-time CT round-win probabilities $\hat{P}(y=1 \mid x_t)$ under strict chronological match-level splits, and how effectively can post-hoc SHAP attributions quantify the tactical drivers of instantaneous Win Probability Swings?*
+
+We will also investigate whether incorporating information from previous game states improves prediction compared with using the current state alone.
 
 ---
 

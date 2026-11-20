@@ -1,6 +1,6 @@
 # Week 1 Project Specification — ML-2026
 
-**ESILV A4 — Data & AI Engineering Major | Group `[TO FILL: Group XX]`**
+**ESILV A4 — Data and AI Major**
 
 ---
 

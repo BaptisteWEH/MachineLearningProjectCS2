@@ -1,7 +1,7 @@
 # Team Contributions & Module Ownership (`CONTRIBUTIONS.md`)
 
 **Project:** Real-Time Round-Win Probability Prediction and Tactical Explainability ("Coach Mode") in Counter-Strike 2  
-**Group:** `[TO FILL: Group XX]` — ESILV A4, Data & AI Major  
+**Program:** ESILV A4 — Data and AI Major  
 
 > **Governance Rule:** Each student owns one independent technical module and must be able to justify all design choices and code in their module during the 3-minute individual defense.
 

@@ -228,3 +228,5 @@ data/
 *.zip
 *.parquet
 *.csv
+# Jupyter checkpoint backups
+.ipynb_checkpoints/

@@ -92,3 +92,44 @@ When the LLM initially generated a complete one-shot draft, I explicitly rejecte
 * **Stage / Scope:** Week 3 — Advanced Models & SHAP (`notebooks/03_models_shap.ipynb`)
 * **Constraints Enforced:** `[TO FILL: Log-Loss clipping [1e-6, 1-1e-6], chronological validation early stopping, Brier/ECE calibration, TreeSHAP non-causal caveat]`
 * **Outcome & Verification:** `[TO FILL]`
+
+---
+
+## Prompt Log Entry #6 — M1 Anti-Leakage: human-constrained audit → validated plan → verified implementation (Week 1 close)
+
+* **Author:** Timothée Soulez Barselo
+* **Tool:** Mistral Vibe (CLI agent)
+* **Date:** 2026-12-08
+* **Stage / Scope:** Module M1 — `src/data.py` (new), `notebooks/01_ingestion_eda.ipynb` §10 (+9 cells), `.gitignore`; commit `869f891` on `origin/main`
+
+### 1. Initial prompt (verbatim)
+> "RÈGLE STRICTE : n'édite et ne crée AUCUN fichier pour l'instant. Fais d'abord l'audit et pose-moi tes questions /
+> propose un plan avant d'implémenter quoi que ce soit."
+> Audit checklist supplied with it: notebook structure (PNG outputs skipped), diff vs `EDA.ipynb`, repo + parquet schemas,
+> and the 3 M1 deliverables (RAM-safe ingestion, quantified quality audit, anti-leakage protocol: column contract,
+> frozen 70/15/15 split verification, GroupKFold by `match_id`).
+
+### 2. My decisions (human) that constrained the AI
+| # | My decision | Consequence on the work |
+|---|---|---|
+| 1 | No file created/edited before audit + plan + my validation | AI ran read-only scripts only; nothing written until my approval |
+| 2 | I answered the 7 scoping questions myself | Kept auto-discovery (no symlink); check all 7 maps; `random_state=42` everywhere; `map_name` among the 8 excluded columns; strict asserts for structure, reported rates for measurements; code goes in `src/data.py` + notebook §10; report both state- and round-weighted rates |
+| 3 | "Go" = my approval of the proposed plan | Implementation started only then, strictly within the validated scope |
+| 4 | Notebook 02 (M2) left to Baptiste | I did not touch another member's module (ownership per CONTRIBUTIONS.md) |
+| 5 | Pull before push; push only on my explicit request | `git pull --ff-only` first (caught upstream commits adding `notebooks/02_features_baseline.ipynb`, `03_tactical_models.ipynb`, `04_model_interpretation.ipynb` — no conflict); one commit `869f891`; one push to `origin/main` |
+| 6 | Keep the `Co-Authored-By: Mistral Vibe` trailer in the commit | AI use stays disclosed (brief: undisclosed AI use = −4 pts); refused amend + force-push to remove it |
+
+### 3. What the AI produced under these constraints
+- `src/data.py`: column contract (28 team + 100 player + 8 excluded = 136, asserted), RAM-safe per-map loaders,
+  `verify_splits` (7 maps), `verify_state_coverage`, `group_kfold_folds` (GroupKFold by `match_id`, disjoint + full-coverage asserts), `RANDOM_STATE = 42`.
+- Notebook §10, 9 cells appended / 0 modified: contract assert on the real schema; 7-map split verification tables;
+  GroupKFold folds on Mirage train (1,574 matches → 5 folds); quantified audit with hard mask-equality asserts —
+  (a) `-1` == equip-NaN mask (0.63 % round-weighted), (b) `t_*_dA/B` NaN == `t_alive==0 & planted` (1.83 %),
+  (c) dead slots 21.45 % zero-padded, cos²+sin²=0.
+- `.gitignore`: `.ipynb_checkpoints/`.
+
+### 4. Verification & outcome (all checked before the commit)
+- Notebook still valid nbformat (105 cells); diff vs previous commit is 100 % additive (cells 0–95 identical in source/outputs/metadata).
+- The 4 new code cells were re-executed standalone on the real data: every assert passes; measured rates match the spec (~0.63 % / ~1.83 % / ~21 %).
+- Push done: `origin/main = 869f891`, clean working tree.
+- Flagged to the team: notebook 02 duplicates the feature list and split check inline → should import `src.data` instead (single source of truth).

@@ -87,13 +87,59 @@ When the LLM initially generated a complete one-shot draft, I explicitly rejecte
 
 ---
 
-## Prompt Log Entry #5 — `[TO FILL: Week 3 — Advanced Models, Calibration & SHAP Prompt]`
+## Prompt Log Entry #5 — Alexandre: Shared feature contract, leakage controls and `round_num` ablation
 
-* **Author:** Alexandre Flavigny
-* **Date:** `[TO FILL]`
-* **Stage / Scope:** Week 3 — Advanced Models & SHAP (`notebooks/03_models_shap.ipynb`)
-* **Constraints Enforced:** `[TO FILL: Log-Loss clipping [1e-6, 1-1e-6], chronological validation early stopping, Brier/ECE calibration, TreeSHAP non-causal caveat]`
-* **Outcome & Verification:** `[TO FILL]`
+**Date:** 9 December 2026  
+**AI system:** ChatGPT  
+**Module:** Notebook 03 (`03_spatiotemporal_sequences`) and notebook 04 (`04_final_analysis`)  
+**Task:** Review and correct AI-assisted modeling notebooks after teammate feedback about duplicated feature definitions and comparability with the CS2RB paper.
+
+### Traceable user prompts (verbatim excerpts from the accessible conversation)
+
+> « Voici le drive et tout avec les notebook alors il y a beaucoup de versions prenez celle qui correspond stp enfin jsp lequel, mais bon il faut que je règle ces problèmes »
+
+> « ok c'est bon j'ai ajouté tu peux vérifier et updater vers le modifs »
+
+> « ok j'ai execute vérifiez que j'ai fait ce que timothée à dit maintenant ai prompt right »
+
+The earlier project-development chat is no longer accessible. These are **the actual available user instructions**, not a fabricated reconstruction of an unavailable full prompt. The schema restrictions below describe the **requirements used and verified during the subsequent review**, rather than claiming they all appeared in the original wording.
+
+### Specification and guardrails applied during the review
+
+- **Data schema:** Shared `src/data.py` exposes `TEAM_FEATURES` (28 team aggregates), `PLAYER_FEATURES` (100 player-slot columns), `FEATURE_COLUMNS` (128 total), and `CONTEXT_COLUMNS = ['round_num']`. The supervised label is `label_ct`.
+- **Availability at inference time:** Do not use identifiers such as `demo_id`, `match_id`, `tick`, or `fe_tick` as predictors. Exclude the outcome label and post-round `win_reason`. The round number is known at prediction time, but its predictive value must be tested rather than assumed.
+- **Feature consistency:** Replace manually duplicated lists of team features in notebooks 03 and 04 with `list(cs2data.TEAM_FEATURES)` and obtain context fields through `cs2data.CONTEXT_COLUMNS`.
+- **Leakage prevention:** Retain the supplied match-disjoint training, validation and test partitions; never tune on the final test partition. Treat matches, not snapshots, as the independent unit for grouped evaluation.
+- **Statistical comparison:** On the **same training and validation rows**, use the same model-generation function, hyperparameters and feature preparation, varying only the inclusion of `round_num`. Report log-loss (primary), Brier score and ROC-AUC. Do not equate small differences with established statistical significance.
+- **Reproducibility:** Retain the feature contract, the existing notebook setup, deterministic settings and a disabled final-test flag until model selection is frozen.
+
+### AI-produced assistance and human review
+
+ChatGPT reviewed the versions in the shared Drive, proposed central feature imports, and provided updated notebook copies. Alexandre uploaded the shared `src/data.py` contract and executed the updated notebooks in Colab. The resulting saved notebook outputs were reviewed on 9 December 2026.
+
+### Verifiable evidence
+
+| Check | Evidence in executed notebook | Result |
+|---|---|---|
+| Shared contract available | Notebook 03 setup downloads `src/data.py`; notebook 04 also uses the central import | Completed |
+| Dataset partitions | Notebook 03 reports 558,888 training and 120,535 validation snapshots; 120,289 test snapshots reserved | Confirmed in saved output |
+| Feature ablation | Notebook 03, *Validation ablation — impact of `round_num`* | See below |
+| Final test | Notebook 03 `RUN_FINAL_TEST = False` | `Final test not run` |
+
+**Mirage validation ablation (same model and data, one feature changed):**
+
+| Configuration | Log-loss ↓ | Brier ↓ | ROC-AUC ↑ |
+|---|---:|---:|---:|
+| Without `round_num` | 0.44498 | 0.15012 | 0.86117 |
+| With `round_num` | 0.44539 | 0.15029 | 0.86085 |
+
+**Interpretation:** Adding `round_num` did not improve any reported metric in this specific validation run. The observed log-loss difference (with minus without) is +0.000414, small enough that we should not claim a robust general effect without additional uncertainty analysis. A paper-comparable baseline without that feature should be reported separately from any expanded-feature experiment.
+
+### Limitations and follow-up
+
+This entry demonstrates a constrained **review iteration**, not the exact original wording of a now-unavailable development prompt. The original source of every manually duplicated line has not been independently established. Some locally constructed player subsets remain in the notebooks; these are not claimed to be fully centralized. A fresh end-to-end rerun from a clean environment and/or a new, truly independent test is distinct from merely inspecting saved output.
+
+**References:** `src/data.py`; executed `notebooks/03_spatiotemporal_sequences_contract_ready.ipynb`; executed `notebooks/04_final_analysis_contract_ready.ipynb`.
 
 ---
 
@@ -135,3 +181,8 @@ When the LLM initially generated a complete one-shot draft, I explicitly rejecte
 - The 4 new code cells were re-executed standalone on the real data: every assert passes; measured rates match the spec (~0.63 % / ~1.83 % / ~21 %).
 - Push done: `origin/main = 869f891`, clean working tree.
 - Flagged to the team: notebook 02 duplicates the feature list and split check inline → should import `src.data` instead (single source of truth).
+
+
+---
+
+**Completion check (9 December 2026):** Entries #1, #2, #3, #5 and #6 contain material (five documented interactions). Entry #4 (Baptiste) is still a placeholder, so the one-entry-per-student requirement is not yet met. Entry #5 clearly labels the available verbatim prompts and does not invent unrecoverable earlier messages.

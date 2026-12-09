@@ -144,14 +144,74 @@ for suffix, meaning in player_descriptions.items():
 
 ---
 
-## Audit Entry #4 — `[TO FILL: Week 3 — Advanced Modeling / SHAP Audit]`
+## Audit Entry #4 — Alexandre: Duplicated feature schema in AI-assisted modeling notebooks
 
-* **Author:** Alexandre Flavigny
-* **Module / File:** `notebooks/03_models_shap.ipynb`
-* **Date:** `[TO FILL]`
-* **Severity:** `[TO FILL]`
+**Detected:** Team review, 9 December 2026  
+**Affected files:** `notebooks/03_spatiotemporal_sequences.ipynb`, `notebooks/04_final_analysis.ipynb`  
+**Issue category:** Feature contract drift / reproducibility risk  
+**Severity:** Methodologically significant if notebooks diverge; no demonstrated train/test leakage from this duplication alone.  
+**Provenance qualification:** These are AI-assisted notebooks, but the inaccessible earlier chat prevents us from independently attributing each duplicated line to a specific AI response. Confirm that attribution before labeling it a proven AI-generated error in the final submission.
 
-*(To be completed during Week 3 implementation.)*
+### 1. Flaw observed in the original notebook code
+
+Each notebook maintained a separate hard-coded `FEATURES = [...]` list of team aggregates. It also constructed `BASE` by appending the literal `round_num` rather than reading the context policy from `src/data.py`. This duplicated a shared contract already defined centrally:
+
+```python
+# Before: representative original pattern
+FEATURES = ['elapsed_s', 'time_since_plant', 'is_pistol', ...]
+BASE = FEATURES + ['round_num', 'alive_adv', 'hp_adv', 'equip_adv', 'bomb_time_left']
+```
+
+This did not in itself demonstrate target leakage, but it created a route to unnoticed feature-set drift across notebooks, incorrect comparison claims, and brittle future changes. A teammate caught the issue during review.
+
+### 2. Root cause and statistical consequence
+
+Model-design details were copied into independent notebook cells instead of imported from a single feature contract. If a team member removed, renamed or reclassified a predictor in `src/data.py`, the notebook copies would not automatically follow. Two models could then be reported as comparable even though their explanatory variables differed. A distinct concern was that `round_num` was used although the reference-paper feature set did not include it.
+
+### 3. Correction applied
+
+The updated notebooks use the shared module:
+
+```python
+from src import data as cs2data
+
+FEATURES = list(cs2data.TEAM_FEATURES)
+CONTEXT_FEATURES = list(cs2data.CONTEXT_COLUMNS)
+assert len(FEATURES) == 28 and len(set(FEATURES)) == 28
+assert 'round_num' in CONTEXT_FEATURES
+
+BASE = list(dict.fromkeys(
+    FEATURES + CONTEXT_FEATURES +
+    ['alive_adv', 'hp_adv', 'equip_adv', 'bomb_time_left']
+))
+```
+
+The notebook setup was also modified to retrieve the shared `src/data.py` module when the project is not already mounted. The original notebook versions were preserved, and separately named corrected copies were placed on Drive.
+
+### 4. Verification and evidence
+
+- The shared module actually contains **28** `TEAM_FEATURES`, **100** player columns, **128** base feature columns, and `CONTEXT_COLUMNS = ['round_num']`.
+- Notebook 03's saved execution output shows **558,888** training snapshots, **120,535** validation snapshots, and **120,289** reserved test snapshots.
+- Notebook 03's final-test gate prints **“Final test not run.”**
+- Both corrected notebooks have executed cells and resulting model outputs. No Python error outputs were found in the reviewed execution results.
+- An additional validation-only ablation uses the same model/settings and changes only `round_num`:
+
+| Validation metric | Without `round_num` | With `round_num` |
+|---|---:|---:|
+| Log-loss ↓ | **0.44498** | 0.44539 |
+| Brier ↓ | **0.15012** | 0.15029 |
+| ROC-AUC ↑ | **0.86117** | 0.86085 |
+
+The comparison suggests no benefit from `round_num` on this Mirage validation run. It does **not** establish a statistically significant harm or prove that the feature is never useful. The final model choice should be based on validation, and any held-out test result reported only after model selection.
+
+### 5. Residual limitations and prevention
+
+1. Some player subsets and task-specific engineered features are still constructed locally. The correction centralizes the **shared team/context contract**, not every downstream engineered variable.
+2. A notebook's saved output is evidence of execution, but does not replace a documented clean-environment reproduction of all dependencies and paths.
+3. The provenance of the specific duplicated code as an **AI** error needs confirmation from the student who used the assistant. If that cannot be confirmed, retain this as a code-review finding and use a different demonstrably AI-generated flaw for the individual AI-audit requirement.
+4. Include a feature-schema assertion or automated consistency check when the notebooks are integrated into the final repository.
+
+**Before/after artifacts:** Original `03_spatiotemporal_sequences.ipynb` and `04_final_analysis.ipynb`; corrected `03_spatiotemporal_sequences_contract_ready.ipynb` and `04_final_analysis_contract_ready.ipynb`; `src/data.py`.
 
 ---
 
@@ -182,3 +242,8 @@ The AI-generated modeling notebooks included `round_num` in the model feature se
 * `check_column_contract(ALL_STATE_COLUMNS)` passes: `{'team_features': 28, 'player_features': 100, 'context': 1, 'excluded': 7, 'total': 136}`; context and excluded sets are disjoint.
 * **Comparability caveat (documented for the report):** CS2RB's reference scores (test Log-Loss 0.445–0.461) use only the 28 team aggregates, without `round_num`. Our scores will be reported both ways (with/without match context) via an ablation `BASE ± round_num` on validation with match-level bootstrap CI (same protocol as notebook 03 cell 20) — TODO before the final report.
 * Known residual risk: overtime rounds (`round_num` > 24) are rare in training → check the ablation slice `round_num <= 24` vs `> 24`.
+
+
+---
+
+**Completion check (9 December 2026):** Entries #1, #2 and #5 document substantive flaws with stated fixes. Entry #4 documents Alexandre's verified feature-schema refactor, but its classification as an AI-generated flaw remains conditional on confirming code provenance. Entry #3 (Baptiste) is still unfilled. Thus four entries contain substantive material, but the four-AI-flaw requirement is **not yet fully established** and the one-entry-per-student requirement is **not yet satisfied**.

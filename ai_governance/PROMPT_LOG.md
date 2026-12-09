@@ -77,13 +77,48 @@ When the LLM initially generated a complete one-shot draft, I explicitly rejecte
 
 ---
 
-## Prompt Log Entry #4 — `[TO FILL: Week 2 — Feature Engineering & Leak-Free Pipeline Prompt]`
+## Prompt Log Entry #4 — From Code Comprehension to a Constrained Audit of the M2 Baseline Notebook (Week 2)
 
 * **Author:** Baptiste Wehry
-* **Date:** `[TO FILL]`
-* **Stage / Scope:** Week 2 — Data Preparation & Baselines (`notebooks/02_features_baselines.ipynb`)
-* **Constraints Enforced:** `[TO FILL: schema, One-Hot Encoding for ct_buy/t_buy with -1 as unknown, GroupKFold by match_id, Pipeline fit on train folds only]`
-* **Outcome & Verification:** `[TO FILL]`
+* **Tool:** Claude Code (VS Code extension)
+* **Date:** 2026-12-09
+* **Stage / Scope:** Week 2 — `notebooks/02_features_baseline.ipynb` (my module, M2), written with Claude → `ai_governance/AI_AUDIT.md` Entry #3
+
+### 1. Initial Prompts (summarised — exploratory, comprehension-oriented)
+
+Before auditing, I made sure I could defend every line of my own notebook. With the cells selected in the IDE, I asked the assistant to:
+1. Walk me through the preprocessing cell (`make_features`, `make_preprocessor`) line by line;
+2. Clarify whether the string cast applies only to the `-1` sentinel or to every buy code;
+3. Justify the choice of Log-Loss as the primary metric (and its unit), then explain the Brier Score, the round-weighted Log-Loss and ROC-AUC.
+
+### 2. Constrained Prompt (verbatim)
+
+> Review my Week 2 notebook notebooks/02_features_baseline.ipynb (Module M2). Do not modify any file.
+>
+> 1. Leakage: check that no identifier, label_ct or win_reason is used as a feature, that all preprocessing is fitted on the training data only (inside the Pipeline), and that the test set is never used.
+> 2. Metrics: check that every Log-Loss uses the CS2RB clipping [1e-6, 1-1e-6], and explain what each metric in section 6 measures.
+> 3. Comparability: list what differs between these baselines and the LightGBM model in notebook 03.
+>
+> For each problem found: cell number, evidence from the code, and a suggested fix (not applied). Say clearly if something cannot be verified from the code.
+
+### 3. Human Judgment on the AI Output
+
+1. **Buy encoding verified against the code:** the whole column is cast (`pd.to_numeric(...).fillna(-1).astype(int).astype(str)`). Only `fillna(-1)` is specific to missing values, and it merges `NaN` into the existing `-1` sentinel before One-Hot Encoding. This is consistent with Audit #1.
+2. **Metrics I can recompute and defend from the cell-22 table:**
+   * Log-Loss is in nats per snapshot; $\ln 2 = 0.693$ is the coin-flip reference, matched by the constant baseline (0.6925);
+   * $e^{-0.4573} \approx 0.63$: Logistic Regression gives, on average (geometric mean), 63% probability to the actual outcome;
+   * Brier skill vs. constant: $1 - 0.1540/0.2497 \approx 38\%$.
+3. **An AI explanation rejected as unproven:** the assistant attributed the lower round-weighted Log-Loss (0.4347 vs. 0.4573) to "short rounds being easier". I treat this as a hypothesis to test (Log-Loss by round-length bin), not as a result for the report.
+4. **Decisions kept under my control:** no fix was applied by the AI. I chose to document the findings first (Audit #3) and to schedule the full-data re-run myself.
+
+### 4. Outcome & Verification
+
+* **Leakage — no issue found:** `FEATURES` holds only the 28 team aggregates, and cell 11 asserts that no identifier, `label_ct` or `win_reason` is among them. Preprocessing is fitted inside the `Pipeline` on the training partition only. The constant baseline uses the training prior. Subsampling is by complete matches, and test rows are discarded right after loading.
+* **Two findings confirmed and documented in Audit #3:** (a) the baseline scores are exported without their 200,000-snapshot training cap, so the baseline → LightGBM comparison mixes model, data size (200,000 vs. 558,888 snapshots) and feature set (28 vs. 33 features); (b) the per-phase Log-Loss (cell 30) is unclipped, unlike cell 22.
+* **Cross-module finding:** notebook 03's `metrics()` also computes Log-Loss without CS2RB clipping, reported to Module M3.
+* **Stated as unverifiable from the code:** that the saved outputs match the current code (no local re-run), the frozen chronology of `splits.parquet` (checked by `verify_splits()` in `src/data.py`), and whether the Random Forest outputs exact 0/1 probabilities.
+* **Gap vs. specification identified:** the 10-bin ECE (§9) is not yet computed.
+* Governance text drafted with Claude Code from this session, reviewed and validated by me before being added to the repository.
 
 ---
 
@@ -185,4 +220,4 @@ This entry demonstrates a constrained **review iteration**, not the exact origin
 
 ---
 
-**Completion check (9 December 2026):** Entries #1, #2, #3, #5 and #6 contain material (five documented interactions). Entry #4 (Baptiste) is still a placeholder, so the one-entry-per-student requirement is not yet met. Entry #5 clearly labels the available verbatim prompts and does not invent unrecoverable earlier messages.
+**Completion check (9 December 2026):** All six entries contain material (six documented interactions, within the 4–6 target), and each student has at least one entry: Timothée (#1, #2, #3, #6), Baptiste (#4) and Alexandre (#5). Entries #4 and #5 clearly separate verbatim prompts from summaries and do not invent unrecoverable messages.

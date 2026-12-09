@@ -133,14 +133,72 @@ for suffix, meaning in player_descriptions.items():
 
 ---
 
-## Audit Entry #3 — `[TO FILL: Week 2 — Preprocessing / Baseline Audit]`
+## Audit Entry #3 — Baseline Scores Reported Without Their Training-Size Cap (Confounded Baseline → LightGBM Comparison)
 
 * **Author:** Baptiste Wehry
-* **Module / File:** `notebooks/02_features_baselines.ipynb`
-* **Date:** `[TO FILL]`
-* **Severity:** `[TO FILL]`
+* **Module / File:** `notebooks/02_features_baseline.ipynb` (cells 14, 22, 30)
+* **Date:** 2026-12-09
+* **Severity:** Substantive (comparability of reported results)
+* **Provenance:** Notebook code generated with Claude (Anthropic) from my prompts; flaw detected during my constrained review of the notebook (`PROMPT_LOG.md` Entry #4).
+* **Detected & documented by:** Baptiste Wehry
 
-*(To be completed during Week 2 implementation.)*
+### 1. Flaw Detected in AI Output
+
+Cell 14 caps model training at `MAX_TRAIN_STATES = 200_000`, i.e. 200,000 snapshots from 560 of the 1,574 Mirage training matches (~36% of the 558,888 training snapshots). The cap itself is a reasonable speed choice for a first run and is sampled by complete matches (no leakage). However, the results table (cell 22) and the exported `outputs/summaries/week2_mirage_validation.csv` report the baseline scores (Logistic Regression 0.4573, Random Forest 0.4599 validation Log-Loss) **without any column recording the training size**. Notebook 03 trains LightGBM on the **full** 558,888 snapshots, with 5 additional features (`round_num`, `alive_adv`, `hp_adv`, `equip_adv`, `bomb_time_left`), and reaches 0.44539. Read side by side, the ~0.012 Log-Loss gap is attributed entirely to the model, although it mixes three effects: model, 2.8× more training data, and a larger feature set.
+
+Secondary inconsistency: cell 22 clips probabilities to $[10^{-6}, 1-10^{-6}]$ (CS2RB protocol), but the per-bomb-phase Log-Loss in cell 30 is computed on **unclipped** probabilities, so the two tables do not use the same metric definition.
+
+### 2. Root-Cause Analysis
+
+* The cap was introduced as a run-time convenience but was not propagated to the outputs consumed downstream: the CSV and the results table carry no trace of it, only a markdown note does.
+* Clipping was implemented inline in one evaluation cell instead of in a shared scoring helper, so the second evaluation cell did not inherit it.
+
+### 3. Code Fix (Before vs. After)
+
+**Before:**
+
+```python
+MAX_TRAIN_STATES = 200_000  # None = use the full training split
+...
+rows.append({
+    'Model': name,
+    'Train Log-Loss': log_loss(y_train, p_train, labels=[0, 1]),
+    ...
+})
+...
+'Log-Loss': log_loss(y_valid.to_numpy()[mask], p[mask], labels=[0, 1]),
+```
+
+**After (proposed, to be applied with the full re-run):**
+
+```python
+MAX_TRAIN_STATES = None  # reported scores use the full training split; 200_000 only for quick dev runs
+
+def clipped(p):
+    """CS2RB protocol: clip probabilities before any Log-Loss."""
+    return np.clip(p, 1e-6, 1 - 1e-6)
+...
+rows.append({
+    'Model': name,
+    'Train snapshots': len(y_train),
+    'Train matches': train['match_id'].nunique(),
+    'Train Log-Loss': log_loss(y_train, clipped(pred_train[name]), labels=[0, 1]),
+    ...
+})
+...
+'Log-Loss': log_loss(y_valid.to_numpy()[mask], clipped(p)[mask], labels=[0, 1]),
+```
+
+### 4. Verification & Impact
+
+* After a full Colab re-run, the CSV must show `Train snapshots = 558,888` and `Train matches = 1,574`. Full-train validation Log-Loss, (capped run: LR 0.4573 / RF 0.4599):
+  * **LR ≈ 0.457** (expected change < 0.001): the capped run shows no overfitting (train 0.4635 vs. validation 0.4573), so a low-variance linear model should gain almost nothing from 2.8× more data.
+  * **RF ≈ 0.455–0.458**: the capped run overfits slightly (train 0.4439 vs. validation 0.4599); more matches should reduce variance, with the gain bounded by the fixed `max_depth=12`.
+  * If confirmed, about 0.010–0.012 of the gap to LightGBM (0.44539) would remain, attributable to model and features rather than training size. These estimates are hypotheses and must be replaced by measured values after the re-run.
+* The baseline vs. LightGBM comparison then isolates the **model** effect once training data are identical; running LightGBM on the same 28 features would also isolate the feature-set effect.
+* Clipping in cell 30: no change expected for Logistic Regression, whose outputs are never exactly 0 or 1. It protects the Random Forest, whose averaged pure leaves can produce exact 0/1 probabilities. Whether this occurs cannot be verified from the saved outputs.
+* The same review found that notebook 03's `metrics()` also computes Log-Loss on unclipped probabilities; reported to Module M3 so that all modules follow one metric protocol.
+* **Residual limitations:** the baselines are still untuned (RF `max_depth=12`, `min_samples_leaf=30`, `n_estimators=80`, LR default `C=1.0`). A `GroupKFold`-by-`match_id` search on the training partition (`cs2data.group_kfold_folds`) is the next step. The 10-bin ECE planned in the specification (§9) is not yet computed.
 
 ---
 
@@ -246,4 +304,4 @@ The AI-generated modeling notebooks included `round_num` in the model feature se
 
 ---
 
-**Completion check (9 December 2026):** Entries #1, #2 and #5 document substantive flaws with stated fixes. Entry #4 documents Alexandre's verified feature-schema refactor, but its classification as an AI-generated flaw remains conditional on confirming code provenance. Entry #3 (Baptiste) is still unfilled. Thus four entries contain substantive material, but the four-AI-flaw requirement is **not yet fully established** and the one-entry-per-student requirement is **not yet satisfied**.
+**Completion check (9 December 2026):** Entries #1, #2, #3 and #5 document substantive flaws in AI-generated outputs with stated fixes, which meets the four-flaw requirement.  Entry #4 documents Alexandre's verified feature-schema refactor, but its classification as an AI-generated flaw remains conditional on confirming code provenance: until then, the one-entry-per-student requirement is met for Timothée and Baptiste and **conditional for Alexandre**.

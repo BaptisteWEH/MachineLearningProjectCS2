@@ -120,6 +120,29 @@ Before auditing, I made sure I could defend every line of my own notebook. With 
 * **Gap vs. specification identified:** the 10-bin ECE (§9) is not yet computed.
 * Governance text drafted with Claude Code from this session, reviewed and validated by me before being added to the repository.
 
+### 5. Follow-up Interaction — Constrained Drafting of the Week 2 LaTeX Report
+
+Same session, same tool. I reused the verified results above to draft the Week 2 deliverable (`report/Week2_Report/Week2_Report.tex`).
+
+**Constrained prompt (translated from French; course PDFs `LAB5-FullProject.pdf` and `Project-Guidelines-ML-2026.pdf` attached):**
+
+> Write our weekly reports in LaTeX based on the report we already wrote.Use alsothe attached instructions and our actual code. Check that every instruction is respected, then run a separate verification agent on the result. Include screenshots of the graphs we produced on our data, and reuse our based promtp. The PDF must be clear, not overloaded, and not too specific. Ask me your questions before writing.
+
+**My decisions on the AI's clarifying questions:**
+
+| AI question | My decision | Why |
+|---|---|---|
+| Items required by the instructions but missing from our code (AutoML v0.1, state of the art) | State of the art taken from the CS2RB reference results; our pipeline described as v0.1, with its missing parts (hyperparameter search, feature selection) listed as next steps | No invented results |
+| Test-set scores (notebook 03 prints "Final test not run") | **Validation results only** | Test-set provenance not reproducible yet |
+| Scope | Week 2 report only for now | Week 3 work still in progress |
+| Compilation | Overleaf (no local LaTeX) | Reproducible for the whole team |
+
+**Verification:**
+
+* All figures were extracted directly from the executed notebooks (01, 02), not redrawn.
+* An independent verification agent found no numeric error. It flagged 13 issues, including: likely over 3 pages; two data-quality claims resting on unexecuted notebook cells; an over-confident "best baseline" claim without confidence intervals; underfitting, correlations and outliers not discussed; and a wrong title for the CS2RB reference.
+* All flagged issues were fixed before compiling. The final page count and rendering are checked on Overleaf.
+
 ---
 
 ## Prompt Log Entry #5 — Alexandre: Shared feature contract, leakage controls and `round_num` ablation

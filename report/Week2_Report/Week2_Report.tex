@@ -1,0 +1,161 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{enumitem}
+\usepackage[compact]{titlesec}
+\usepackage[hidelinks]{hyperref}
+
+\setlist{itemsep=1pt,topsep=2pt}
+\setlength{\parskip}{3pt}
+\setlength{\parindent}{0pt}
+\captionsetup{font=small,labelfont=bf}
+\titlespacing*{\section}{0pt}{8pt}{3pt}
+
+\begin{document}
+
+\begin{center}
+{\Large\bfseries Week 2 Report --- Data Preparation and Baseline}\\[3pt]
+{\large Real-Time Round-Win Prediction in Counter-Strike 2}\\[4pt]
+Alexandre Flavigny \quad Timoth\'ee Soulez Barselo \quad Baptiste Wehry\\
+ESILV A4 --- Data \& AI Major --- Machine Learning Project 2026
+\end{center}
+
+Our project predicts, every few seconds of a CS2 round, the probability that the Counter-Terrorists (CT) win the round. This week we prepared the data, built a leak-free pipeline and trained our first baselines. All experiments use the map \textbf{Mirage}. We start with one map to keep the work fast and easy to check. The other maps come later.
+
+\section{Data and preprocessing}
+
+\textbf{Data.} We use the public CS2RB v1.0 dataset~\cite{cs2rb}. Each row is a \emph{snapshot} of a live round, taken about every 5 seconds. For the baseline we use the 28 team-level features: players alive, team HP, bomb status, elapsed time, team economy, distances to the bombsites and team spread. The target \texttt{label\_ct} is 1 if CT wins the round. Identifiers (\texttt{match\_id}, \texttt{demo\_id}, \texttt{tick}) and \texttt{win\_reason} are never used as features, because they would let the model cheat.
+
+\textbf{Target distribution.} The classes are almost balanced: CT wins 50.7\% of training snapshots and 52.8\% of validation snapshots. We do not need resampling or class weights.
+
+\textbf{Data quality.} Only 8 of the 28 features have missing values (Figure~\ref{fig:missing}):
+\begin{itemize}
+  \item The T distances to the bombsites are missing in 1.83\% of rounds. This is expected when no T player is alive after the plant: the value cannot exist.
+  \item The economy features are missing in 0.63\% of rounds. The buy codes \texttt{ct\_buy} and \texttt{t\_buy} contain the code $-1$ (``unknown'') at the same rate.
+  \item The buy codes are \emph{categories} (pistol round, eco, full buy\dots), not numbers. A linear model must not think that $-1$ is ``below'' a pistol round.
+  \item Infinite values are set to missing. We do not remove outliers: most values are bounded by the game (0--5 players, 0--100 HP per player, a 115-second timer).
+\end{itemize}
+In our exploratory analysis, the features most linked to the outcome are players alive and team HP (positive for CT) and the bomb being planted (negative for CT). These are correlations, not causes.
+
+\begin{figure}[!ht]
+  \centering
+  \includegraphics[width=0.62\linewidth]{figures/missing_values.png}
+  \caption{Missing values on Mirage (round-weighted). They come from the game itself, not from bad recordings.}
+  \label{fig:missing}
+\end{figure}
+
+\textbf{Preprocessing.} We put every step in one scikit-learn \texttt{Pipeline}~\cite{sklearn}:
+\begin{itemize}
+  \item \textbf{Buy codes:} one-hot encoding, with $-1$ kept as its own ``unknown'' category.
+  \item \textbf{Missing numbers:} filled with the training median, plus a 0/1 column that says ``this value was missing''.
+  \item \textbf{Scaling:} standardisation, needed for Logistic Regression.
+\end{itemize}
+The pipeline is fitted on the training data only. Validation data is only transformed.
+
+\section{Train, validation and test plan}
+
+Snapshots from the same round are very similar. A random split by rows would put almost identical rows in train and validation, and the scores would be too good. To avoid this \textbf{data leakage}, we use the official CS2RB split, which is chronological by design:
+\begin{itemize}
+  \item each \textbf{match} belongs to only one set (70\% train / 15\% validation / 15\% test);
+  \item test matches are played after the training matches;
+  \item the \textbf{test set is not used} this week. We keep it for the final evaluation.
+\end{itemize}
+On Mirage this gives 1,574 training matches (558,888 snapshots) and 336 validation matches (120,535 snapshots), with no match in both sets. To train faster, this first run uses 200,000 training snapshots from 560 \emph{complete} matches. We sample whole matches, never single rows. For hyperparameter tuning, we will use \texttt{GroupKFold} grouped by match on the training set.
+
+\section{Baseline models and metrics}
+
+We compare three models, trained with the same data and the same pipeline (seed 42):
+\begin{itemize}
+  \item \textbf{Constant model:} always predicts the CT win rate of the training sample (50.6\%). It is the minimum level to beat.
+  \item \textbf{Logistic Regression} (L2 penalty): simple, fast and easy to explain. It usually gives well-calibrated probabilities.
+  \item \textbf{Random Forest} (80 trees, max depth 12, at least 30 samples per leaf): it can learn interactions. Our analysis showed one: with the same number of players alive, CT wins 54\% of rounds before the plant but only 32\% after it.
+\end{itemize}
+We predict a \emph{probability}, so accuracy is not enough: saying 51\% or 99\% would give the same score. Our metrics:
+\begin{itemize}
+  \item \textbf{Log-Loss} (main metric, also used by CS2RB): it punishes confident mistakes. A coin flip scores 0.693.
+  \item \textbf{Brier score}: squared error between the probability and the outcome. Always saying 50\% gives 0.25.
+  \item \textbf{ROC-AUC}: how well the model ranks CT-win snapshots above T-win snapshots.
+  \item \textbf{Round-weighted Log-Loss}: each round has the same weight, so long rounds do not dominate.
+\end{itemize}
+
+\section{Results}
+
+\begin{table}[!ht]
+\centering
+\small
+\begin{tabular}{lccccc}
+\toprule
+Model & Train LL & Val.\ LL & Round-weighted LL & Brier & ROC-AUC \\
+\midrule
+\textbf{Logistic Regression} & 0.4635 & \textbf{0.4573} & \textbf{0.4347} & \textbf{0.1540} & 0.8545 \\
+Random Forest & 0.4439 & 0.4599 & 0.4403 & 0.1546 & \textbf{0.8548} \\
+Constant model & 0.6931 & 0.6925 & 0.6919 & 0.2497 & 0.5000 \\
+\bottomrule
+\end{tabular}
+\caption{Mirage results on the validation set (LL = Log-Loss, lower is better).}
+\label{tab:results}
+\end{table}
+
+\begin{figure}[!ht]
+  \centering
+  \begin{subfigure}{0.37\linewidth}
+    \includegraphics[width=\linewidth]{figures/calibration.png}
+    \caption{Calibration on validation.}
+  \end{subfigure}\hfill
+  \begin{subfigure}{0.60\linewidth}
+    \includegraphics[width=\linewidth]{figures/bomb_phase.png}
+    \caption{Validation Log-Loss before and after the plant.}
+  \end{subfigure}
+  \caption{How good are the baseline probabilities? (The constant model is a single point near 0.5 in (a).)}
+  \label{fig:results}
+\end{figure}
+
+\textbf{What we learn.}
+\begin{itemize}
+  \item Both models beat the constant model by far (0.457 vs 0.693 Log-Loss).
+  \item Logistic Regression has the best validation Log-Loss, but the gap with the Random Forest is small (0.003). We have no confidence interval yet, so we do not claim a clear winner.
+  \item \textbf{Overfitting:} the Random Forest is better on training data than on validation data (0.444 vs 0.460).
+  \item \textbf{Underfitting:} Logistic Regression is a simple linear model. It cannot learn the plant $\times$ players-alive interaction by itself, so it may underfit. Its validation score is even slightly better than its train score: the validation matches may be a bit easier.
+  \item The Logistic Regression curve stays close to the diagonal (Figure~\ref{fig:results}a): when it says 70\%, CT wins about 70\% of the time. The Random Forest slightly underestimates CT wins at high probabilities.
+  \item After the plant, the error is much lower (about 0.23 vs 0.50). Bomb status, players alive and time left make the outcome easier to predict.
+\end{itemize}
+
+\section{Comparison with the state of the art}
+
+The CS2RB authors published reference models with the dataset~\cite{cs2rb}. Their best models reach a test Log-Loss between 0.445 and 0.461 across the 7 maps. On Mirage, XGBoost reaches 0.4488 and a Set Transformer 0.4486. Our Logistic Regression reaches 0.4573 on validation, about 0.009 higher. This is a reasonable start for a linear model trained on 36\% of the data. The numbers are not directly comparable yet: their scores use the test set and all the training data, and our validation matches may be slightly easier.
+
+\section{Pipeline v0.1, risks and next steps}
+
+\textbf{Pipeline v0.1.} Our pipeline already automates data preparation (cleaning, encoding, scaling) and compares standard models with the same protocol. It does not yet include automatic hyperparameter search or feature selection.
+
+\textbf{Risks and failure modes.}
+\begin{itemize}
+  \item \emph{Correlated snapshots}: handled by match-level splits; confidence intervals must also resample whole matches.
+  \item \emph{Sampling every 5 seconds}: some kills and plants are seen late.
+  \item \emph{One map only}: results on Mirage may not hold on other maps.
+  \item \emph{Training cap}: our baselines use 200,000 snapshots, so models trained on all the data must be compared fairly.
+\end{itemize}
+
+\textbf{Next steps (by priority).}
+\begin{enumerate}
+  \item Re-run the baselines on the full training set and save the training size with the results.
+  \item Tune hyperparameters with \texttt{GroupKFold} by match, and add match-level confidence intervals.
+  \item Add the Expected Calibration Error (ECE) to our metrics.
+  \item Run the same pipeline on the other six maps.
+  \item Week 3: gradient boosting models with new tactical features.
+\end{enumerate}
+
+\begin{thebibliography}{9}
+\small
+\bibitem{cs2rb} W.~Bishop. \emph{CS2RB: Aggregate and Individual-Player Models for Round-Win Prediction in Counter-Strike 2}, v1.0, 2026. Dataset: \url{https://doi.org/10.5281/zenodo.22970589}. Code: \url{https://github.com/williambishop-research/cs2rb}.
+\bibitem{sklearn} F.~Pedregosa et al. Scikit-learn: Machine Learning in Python. \emph{Journal of Machine Learning Research}, 12:2825--2830, 2011.
+\end{thebibliography}
+
+\end{document}

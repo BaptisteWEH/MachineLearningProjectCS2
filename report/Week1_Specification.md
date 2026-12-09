@@ -75,7 +75,7 @@ Total compressed Parquet size is ~1.36 GB across 136 columns.
 
 ## 7. Machine Learning Task
 
-Live round-win prediction is formulated as **supervised binary classification** with probabilistic output. Given live state features $x_t \in \mathbb{R}^d$ at timestamp $t$ and final round outcome $y \in \{0,1\}$ ($1 = \text{CT win}$), we estimate calibrated conditional probabilities $\hat{p}_t = \hat{P}(y = 1 \mid x_t) \in [0, 1]$. Identifiers (`demo_id`, `match_id`, `round_num`, `tick`, `fe_tick`) and post-round metadata (`win_reason`) are strictly excluded from $x_t$.
+Live round-win prediction is formulated as **supervised binary classification** with probabilistic output. Given live state features $x_t \in \mathbb{R}^d$ at timestamp $t$ and final round outcome $y \in \{0,1\}$ ($1 = \text{CT win}$), we estimate calibrated conditional probabilities $\hat{p}_t = \hat{P}(y = 1 \mid x_t) \in [0, 1]$. Identifiers (`demo_id`, `match_id`, `tick`, `fe_tick`) and post-round metadata (`win_reason`) are strictly excluded from $x_t$. The current round number `round_num` is kept as a **match-context feature**: it is known live at time $t$ (pistol/anti-eco rounds, score momentum, match point) and, being bounded and shared by all matches, it cannot identify or memorize a match.
 
 ---
 

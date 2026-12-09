@@ -2,6 +2,8 @@
 
 > **Governance Rule:** Critical AI interactions only (target: **4 to 6 entries**, at least **1 entry per student**). Each entry documents the move from a bare prompt to a constrained prompt specifying schema, statistical assumptions, and anti-leakage guardrails.
 
+> **Note (2026-12-09):** Week 1 prompts (entries #1–#3, #6) quote `EDA.ipynb` as it was named at the time in the shared working folder. That notebook has since been cleaned up and lives in this repo as `notebooks/01_ingestion_eda.ipynb`; the old `EDA.ipynb` in the sibling `CS2-ML-Project` folder is obsolete and disregarded. Historical entries are intentionally left unmodified.
+
 ---
 
 ## Prompt Log Entry #1 — Iterative Scoping, Metric Justification & Domain Framing (Week 1)

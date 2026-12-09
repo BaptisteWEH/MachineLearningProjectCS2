@@ -7,7 +7,7 @@
 ## Audit Entry #1 — Continuous Statistics Computed on Sentinel-Coded Categorical Features (`ct_buy`, `t_buy`)
 
 * **Author:** Timothée Soulez Barselo
-* **Module / File:** `EDA.ipynb` (Section 2 — Mirage feature glossary & summary statistics)
+* **Module / File:** `notebooks/01_ingestion_eda.ipynb` (Section 2 — Mirage feature glossary & summary statistics)
 * **Date:** 2026-11-20
 * **Severity:** Substantive (Statistical Validity)
 
@@ -78,7 +78,7 @@ Executing the fixed cell produced the following round-weighted distribution on `
 ## Audit Entry #2 — Zero-Padded Dead Player Slots Distorting Spatial & Kinematic Summary Statistics
 
 * **Author:** Timothée Soulez Barselo
-* **Module / File:** `EDA.ipynb` (Section 2 — Player measurements table)
+* **Module / File:** `notebooks/01_ingestion_eda.ipynb` (Section 2 — Player measurements table)
 * **Date:** 2026-11-20
 * **Severity:** Substantive (Domain & Geometric Bias)
 
@@ -152,3 +152,33 @@ for suffix, meaning in player_descriptions.items():
 * **Severity:** `[TO FILL]`
 
 *(To be completed during Week 3 implementation.)*
+
+---
+
+## Audit Entry #5 — `round_num` Used as a Feature While the Column Contract Excluded It (Contract/Code Inconsistency)
+
+* **Author:** Timothée Soulez Barselo
+* **Module / File:** `notebooks/03_tactical_models.ipynb` cell 17, `notebooks/04_model_interpretation.ipynb` cell 12 vs `src/data.py` (`ID_COLUMNS`)
+* **Date:** 2026-12-09
+* **Severity:** Substantive (Governance / reproducibility of the stated protocol)
+
+### 1. Flaw Detected in AI Output
+
+The AI-generated modeling notebooks included `round_num` in the model feature set (`BASE = FEATURES + ['round_num', ...]`), while the AI-generated column contract in `src/data.py` listed `round_num` among `ID_COLUMNS`, documented as "never model features". The repo therefore contradicted itself: README and notebook 01 §10 stated that identifiers are never fed to a model, while notebooks 03/04 did feed one.
+
+### 2. Root-Cause Analysis
+
+* `round_num` had been lumped into `ID_COLUMNS` by default. The memorization/leakage argument in that comment only applies to quasi-unique keys (`tick`, `fe_tick`, `demo_id`, `match_id`). `round_num` is bounded (~0–30+) and shared by every match: it is **known live at time t** and cannot identify a match — it is legitimate match context (pistol/anti-eco rounds, score momentum, match point, overtime), and a coach watching the game knows it.
+* The contract was therefore wrong about `round_num`, not the notebooks. Keeping the feature is a deliberate, justified choice; silently keeping the contradiction was not.
+
+### 3. Code Fix (Before vs. After)
+
+**Before:** `ID_COLUMNS = ["demo_id", "match_id", "round_num", "tick", "fe_tick"]`, `EXCLUDED_COLUMNS` = 8 columns, contract "28 + 100 + 8 = 136".
+
+**After (verified):** new `CONTEXT_COLUMNS = ["round_num"]` ("match context known live at time t — NOT an identifier"); `ID_COLUMNS = ["demo_id", "match_id", "tick", "fe_tick"]`; `EXCLUDED_COLUMNS` = 7 columns; `ALL_STATE_COLUMNS = FEATURE_COLUMNS + CONTEXT_COLUMNS + EXCLUDED_COLUMNS` = 136 (asserts updated in `check_column_contract`, which now also returns `context: 1`). Aligned: notebook 01 cells 96/97/104, `report/Week1_Specification.md` §7 and `.tex` §7.
+
+### 4. Verification & Impact
+
+* `check_column_contract(ALL_STATE_COLUMNS)` passes: `{'team_features': 28, 'player_features': 100, 'context': 1, 'excluded': 7, 'total': 136}`; context and excluded sets are disjoint.
+* **Comparability caveat (documented for the report):** CS2RB's reference scores (test Log-Loss 0.445–0.461) use only the 28 team aggregates, without `round_num`. Our scores will be reported both ways (with/without match context) via an ablation `BASE ± round_num` on validation with match-level bootstrap CI (same protocol as notebook 03 cell 20) — TODO before the final report.
+* Known residual risk: overtime rounds (`round_num` > 24) are rare in training → check the ablation slice `round_num <= 24` vs `> 24`.

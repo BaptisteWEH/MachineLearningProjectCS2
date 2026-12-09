@@ -5,9 +5,10 @@ Shared by notebooks 01 (M1, this module), 02 (M2) and 03 (M3): everyone imports 
 same column contract, loaders and split checks instead of copy-pasting cells.
 
 Anti-leakage protocol enforced here:
-- features are exactly the 128 contract columns (28 team aggregates + 100 player
-  slots); identifiers, the target, post-round metadata and the map name are never
-  fed to a model;
+- features are the 128 contract columns (28 team aggregates + 100 player slots)
+  plus the match-context column ``round_num`` (known live at time t, kept as a
+  feature); identifiers, the target, post-round metadata and the map name are
+  never fed to a model;
 - frozen chronological per-map 70/15/15 splits from ``data/splits.parquet`` are
   *verified*, never re-created (comparability with the CS2RB reference scores);
 - cross-validation on the training partition only, via ``GroupKFold`` by
@@ -36,8 +37,13 @@ ROUND_KEYS = ["demo_id", "round_num"]  # two columns identify a round
 # ---------------------------------------------------------------------------
 
 #: Identifiers / grouping keys — never model features (they would let a model
-#: memorize matches and leak across partitions).
-ID_COLUMNS = ["demo_id", "match_id", "round_num", "tick", "fe_tick"]
+#: memorize matches and leak across partitions: quasi-unique per snapshot/match).
+ID_COLUMNS = ["demo_id", "match_id", "tick", "fe_tick"]
+
+#: Match context known live at time t (current round number) — NOT an identifier,
+#: bounded and shared by all matches, so it cannot memorize a match. Kept as a
+#: model feature: pistol/anti-eco rounds, score momentum, match point, overtime.
+CONTEXT_COLUMNS = ["round_num"]
 
 #: Target: 1 if CT eventually wins the round.
 TARGET = "label_ct"
@@ -47,7 +53,7 @@ POST_ROUND_COLUMNS = ["win_reason"]
 
 MAP_COLUMN = "map_name"
 
-#: The 8 columns excluded from the feature matrix.
+#: The 7 columns excluded from the feature matrix.
 EXCLUDED_COLUMNS = ID_COLUMNS + [TARGET] + POST_ROUND_COLUMNS + [MAP_COLUMN]
 
 #: 28 team-level aggregates, precomputed per snapshot.
@@ -70,8 +76,8 @@ PLAYER_FEATURES = [f"{slot}_{suffix}" for slot in PLAYER_SLOTS for suffix in PLA
 #: The full feature matrix X: 28 + 100 = 128 columns.
 FEATURE_COLUMNS = TEAM_FEATURES + PLAYER_FEATURES
 
-#: All 136 state columns.
-ALL_STATE_COLUMNS = FEATURE_COLUMNS + EXCLUDED_COLUMNS
+#: All 136 state columns = 128 contract features + 1 match-context + 7 excluded.
+ALL_STATE_COLUMNS = FEATURE_COLUMNS + CONTEXT_COLUMNS + EXCLUDED_COLUMNS
 
 
 def check_column_contract(columns) -> dict:
@@ -81,8 +87,9 @@ def check_column_contract(columns) -> dict:
     """
     assert len(TEAM_FEATURES) == 28, "contract drift: team aggregates"
     assert len(PLAYER_FEATURES) == 100, "contract drift: player slots"
-    assert len(EXCLUDED_COLUMNS) == 8, "contract drift: excluded columns"
-    assert len(ALL_STATE_COLUMNS) == 136, "contract drift: 28 + 100 + 8 must equal 136"
+    assert len(CONTEXT_COLUMNS) == 1, "contract drift: match context"
+    assert len(EXCLUDED_COLUMNS) == 7, "contract drift: excluded columns"
+    assert len(ALL_STATE_COLUMNS) == 136, "contract drift: 28 + 100 + 1 + 7 must equal 136"
     cols = list(columns)
     missing = set(ALL_STATE_COLUMNS) - set(cols)
     extra = set(cols) - set(ALL_STATE_COLUMNS)
@@ -90,6 +97,7 @@ def check_column_contract(columns) -> dict:
     return {
         "team_features": len(TEAM_FEATURES),
         "player_features": len(PLAYER_FEATURES),
+        "context": len(CONTEXT_COLUMNS),
         "excluded": len(EXCLUDED_COLUMNS),
         "total": len(cols),
     }

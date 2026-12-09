@@ -21,4 +21,4 @@
 | :--- | :--- | :--- |
 | **Timothée Soulez Barselo** | Module 1 — Data & Anti-Leakage | Week 1 scoping synthesis, EDA statistical & geometric audit (`AI_AUDIT.md` Entries #1–#2), governance setup. |
 | **Baptiste Wehry** | Module 2 — Features & Baselines | Repository initialization (`MachineLearningProjectCS2`), `.gitignore` & data exclusion setup, `CONTRIBUTIONS.md` & `AI_AUDIT.md` integration. |
-| **Alexandre Flavigny** | Module 3 — Advanced Models & SHAP | 7-map & Mirage exploratory data analysis (`EDA.ipynb`), radar heatmaps & summary figures. |
+| **Alexandre Flavigny** | Module 3 — Advanced Models & SHAP | 7-map & Mirage exploratory data analysis (`notebooks/01_ingestion_eda.ipynb`), radar heatmaps & summary figures. |

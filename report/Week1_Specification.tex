@@ -96,7 +96,7 @@ We will also investigate whether incorporating information from previous game st
 
 % ============================================================================
 \section{Machine Learning Task}
-Live round-win prediction is formulated as \textbf{supervised binary classification} with probabilistic output. Given live state features $x_t \in \mathbb{R}^d$ at timestamp $t$ and final round outcome $y \in \{0,1\}$ ($1 = \text{CT win}$), we estimate calibrated conditional probabilities $\hat{p}_t = \hat{P}(y = 1 \mid x_t) \in [0, 1]$. Identifiers (\texttt{demo\_id}, \texttt{match\_id}, \texttt{round\_num}, \texttt{tick}, \texttt{fe\_tick}) and post-round metadata (\texttt{win\_reason}) are strictly excluded from $x_t$.
+Live round-win prediction is formulated as \textbf{supervised binary classification} with probabilistic output. Given live state features $x_t \in \mathbb{R}^d$ at timestamp $t$ and final round outcome $y \in \{0,1\}$ ($1 = \text{CT win}$), we estimate calibrated conditional probabilities $\hat{p}_t = \hat{P}(y = 1 \mid x_t) \in [0, 1]$. Identifiers (\texttt{demo\_id}, \texttt{match\_id}, \texttt{tick}, \texttt{fe\_tick}) and post-round metadata (\texttt{win\_reason}) are strictly excluded from $x_t$. The current round number \texttt{round\_num} is kept as a \textbf{match-context feature}: it is known live at time $t$ (pistol/anti-eco rounds, score momentum, match point) and, being bounded and shared by all matches, it cannot identify or memorize a match.
 
 % ============================================================================
 \section{Baseline Strategy}

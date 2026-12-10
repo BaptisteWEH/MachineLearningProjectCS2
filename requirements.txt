@@ -1,18 +1,21 @@
-# Pinned Python dependencies for CS2-ML-Project (ML-2026)
-# Note: Before final submission, verify/update exact pinned versions from the team's
-# active execution environment via `pip freeze`.
+# CS2RB / ESILV A4 ML project — reviewed 10 December 2026
+# Versions below were retained from the existing repository. The GRU notebook
+# additionally requires PyTorch. Its exact Colab version MUST be confirmed,
+# pinned and tested before reproducibility is signed off.
 
-# Core data & scientific stack (used in Week 1 EDA)
 numpy==2.2.3
 pandas==2.2.3
 pyarrow==19.0.1
 scipy==1.15.2
 matplotlib==3.10.1
 awpy==2.0.2
-
-# Modeling, calibration & explainability (Weeks 2-4)
 scikit-learn==1.6.1
 lightgbm==4.6.0
 xgboost==2.1.4
 shap==0.47.1
 jupyter==1.1.1
+
+# Temporary compatible range; replace with the version printed by the successful
+# Colab run (`python -c "import torch; print(torch.__version__)"`).
+# CPU/GPU wheel selection is environment-specific.
+torch>=2.5,<3.0

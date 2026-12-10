@@ -133,72 +133,70 @@ for suffix, meaning in player_descriptions.items():
 
 ---
 
-## Audit Entry #3 — Baseline Scores Reported Without Their Training-Size Cap (Confounded Baseline → LightGBM Comparison)
+## Audit Entry #3 — Baseline training-size and Log-Loss protocol inconsistencies (corrected and executed)
 
 * **Author:** Baptiste Wehry
-* **Module / File:** `notebooks/02_features_baseline.ipynb` (cells 14, 22, 30)
-* **Date:** 2026-12-09
-* **Severity:** Substantive (comparability of reported results)
-* **Provenance:** Notebook code generated with Claude (Anthropic) from my prompts; flaw detected during my constrained review of the notebook (`PROMPT_LOG.md` Entry #4).
-* **Detected & documented by:** Baptiste Wehry
+* **Module / File:** `notebooks/02_features_baseline.ipynb` (preparation and evaluation sections)
+* **Original flaw documented:** 9 December 2026
+* **Correction executed and verified:** 10 December 2026
+* **Severity:** Substantive — comparability and reproducibility
+* **AI provenance:** The original baseline notebook was AI-assisted (Claude), as recorded in `PROMPT_LOG.md` Entry #4. The identified implementation and reporting inconsistencies were reviewed by the team; the corrected run was independently checked against its saved notebook outputs.
 
-### 1. Flaw Detected in AI Output
+### 1. Flaws detected
 
-Cell 14 caps model training at `MAX_TRAIN_STATES = 200_000`, i.e. 200,000 snapshots from 560 of the 1,574 Mirage training matches (~36% of the 558,888 training snapshots). The cap itself is a reasonable speed choice for a first run and is sampled by complete matches (no leakage). However, the results table (cell 22) and the exported `outputs/summaries/week2_mirage_validation.csv` report the baseline scores (Logistic Regression 0.4573, Random Forest 0.4599 validation Log-Loss) **without any column recording the training size**. Notebook 03 trains LightGBM on the **full** 558,888 snapshots, with 5 additional features (`round_num`, `alive_adv`, `hp_adv`, `equip_adv`, `bomb_time_left`), and reaches 0.44539. Read side by side, the ~0.012 Log-Loss gap is attributed entirely to the model, although it mixes three effects: model, 2.8× more training data, and a larger feature set.
+1. **Training-size confounding.** The original notebook reported Logistic Regression and Random Forest scores while using `MAX_TRAIN_STATES = 200_000`: 200,000 snapshots from 560 complete matches. Meanwhile, Notebook 03 fitted LightGBM on the full **558,888** training snapshots from **1,574** matches and used a richer feature set. The original metrics table/CSV lacked columns recording the training sample size. Comparing scores as if they isolated the effect of model choice would be misleading.
+2. **Inconsistent Log-Loss clipping.** The aggregate evaluation clipped probabilities to `[1e-6, 1 - 1e-6]`, but the phase-specific evaluation (before/after plant) called `log_loss` on raw probabilities. This could produce inconsistencies if a model returned probabilities extremely close to 0 or 1.
 
-Secondary inconsistency: cell 22 clips probabilities to $[10^{-6}, 1-10^{-6}]$ (CS2RB protocol), but the per-bomb-phase Log-Loss in cell 30 is computed on **unclipped** probabilities, so the two tables do not use the same metric definition.
+Neither issue constitutes demonstrated train/test leakage: the original 200,000-state sampling kept complete matches, and the same frozen validation matches were reserved for evaluation.
 
-### 2. Root-Cause Analysis
+### 2. Correction applied
 
-* The cap was introduced as a run-time convenience but was not propagated to the outputs consumed downstream: the CSV and the results table carry no trace of it, only a markdown note does.
-* Clipping was implemented inline in one evaluation cell instead of in a shared scoring helper, so the second evaluation cell did not inherit it.
-
-### 3. Code Fix (Before vs. After)
-
-**Before:**
+The existing baseline notebook now uses all training matches for reported results, retains optional subsampling only for *development* runs, records training/validation size and match counts in its result table, and uses a shared clipping helper for every Log-Loss computation.
 
 ```python
-MAX_TRAIN_STATES = 200_000  # None = use the full training split
-...
-rows.append({
-    'Model': name,
-    'Train Log-Loss': log_loss(y_train, p_train, labels=[0, 1]),
-    ...
-})
-...
-'Log-Loss': log_loss(y_valid.to_numpy()[mask], p[mask], labels=[0, 1]),
-```
+MAX_TRAIN_STATES = None  # full official training partition for reported results
 
-**After (proposed, to be applied with the full re-run):**
+if MAX_TRAIN_STATES is None:
+    assert len(train) == len(train_all)
 
-```python
-MAX_TRAIN_STATES = None  # reported scores use the full training split; 200_000 only for quick dev runs
+def clipped_probability(values):
+    return np.clip(np.asarray(values), 1e-6, 1 - 1e-6)
 
-def clipped(p):
-    """CS2RB protocol: clip probabilities before any Log-Loss."""
-    return np.clip(p, 1e-6, 1 - 1e-6)
-...
 rows.append({
     'Model': name,
     'Train snapshots': len(y_train),
     'Train matches': train['match_id'].nunique(),
-    'Train Log-Loss': log_loss(y_train, clipped(pred_train[name]), labels=[0, 1]),
-    ...
+    'Validation snapshots': len(y_valid),
+    'Validation Log-Loss': log_loss(y_valid, clipped_probability(p), labels=[0, 1]),
+    # Other metrics retained in the executed notebook.
 })
-...
-'Log-Loss': log_loss(y_valid.to_numpy()[mask], clipped(p)[mask], labels=[0, 1]),
+
+# Per-phase metric now consistently clips probabilities as well.
+log_loss(y_valid.to_numpy()[mask], clipped_probability(p)[mask], labels=[0, 1])
 ```
 
-### 4. Verification & Impact
+### 3. Execution verification (10 December 2026)
 
-* After a full Colab re-run, the CSV must show `Train snapshots = 558,888` and `Train matches = 1,574`. Full-train validation Log-Loss, (capped run: LR 0.4573 / RF 0.4599):
-  * **LR ≈ 0.457** (expected change < 0.001): the capped run shows no overfitting (train 0.4635 vs. validation 0.4573), so a low-variance linear model should gain almost nothing from 2.8× more data.
-  * **RF ≈ 0.455–0.458**: the capped run overfits slightly (train 0.4439 vs. validation 0.4599); more matches should reduce variance, with the gain bounded by the fixed `max_depth=12`.
-  * If confirmed, about 0.010–0.012 of the gap to LightGBM (0.44539) would remain, attributable to model and features rather than training size. These estimates are hypotheses and must be replaced by measured values after the re-run.
-* The baseline vs. LightGBM comparison then isolates the **model** effect once training data are identical; running LightGBM on the same 28 features would also isolate the feature-set effect.
-* Clipping in cell 30: no change expected for Logistic Regression, whose outputs are never exactly 0 or 1. It protects the Random Forest, whose averaged pure leaves can produce exact 0/1 probabilities. Whether this occurs cannot be verified from the saved outputs.
-* The same review found that notebook 03's `metrics()` also computes Log-Loss on unclipped probabilities; reported to Module M3 so that all modules follow one metric protocol.
-* **Residual limitations:** the baselines are still untuned (RF `max_depth=12`, `min_samples_leaf=30`, `n_estimators=80`, LR default `C=1.0`). A `GroupKFold`-by-`match_id` search on the training partition (`cs2data.group_kfold_folds`) is the next step. The 10-bin ECE planned in the specification (§9) is not yet computed.
+**Source:** The executed [full-training Notebook 02 in the team's shared Drive](https://drive.google.com/file/d/1CAaB0XQEClEkboh8aOzWjpc7tvXjQNgX/view). All **15 code cells** show execution counts (1–15), and **no error outputs** are present. The data-split check shows 1,574 disjoint training matches and 336 validation matches, with the held-out test partition unused. The trained estimator prints confirm that both Logistic Regression and Random Forest fitted successfully.
+
+- Training: **558,888 snapshots; 1,574 complete matches** (CT-win frequency 50.74%).
+- Validation: **120,535 snapshots; 336 disjoint matches**.
+- Two learned models plus constant-probability reference; identical 28 input features and preprocessing protocol.
+
+| Model | Train Log-Loss | Validation Log-Loss | Round-weighted validation Log-Loss | Validation Brier | Validation ROC-AUC |
+|---|---:|---:|---:|---:|---:|
+| Logistic Regression | 0.4624 | **0.4571** | 0.4349 | 0.1539 | 0.8546 |
+| Random Forest | 0.4508 | **0.4573** | 0.4377 | **0.1538** | **0.8573** |
+| Constant predictor | 0.6930 | 0.6924 | 0.6916 | 0.2496 | 0.5000 |
+
+**Comparison to the earlier 200,000-state run:** Logistic Regression validation Log-Loss changed from **0.4573 to 0.4571**; Random Forest improved from **0.4599 to 0.4573**. The Random Forest train/validation gap fell from **0.4439 / 0.4599** to **0.4508 / 0.4573**, consistent with less overfitting. The difference between current LR and RF Log-Loss is only **0.0002**, so their relative quality should not be overinterpreted without uncertainty estimation. RF has marginally better Brier and ROC-AUC.
+
+### 4. Remaining limitations
+
+- This is a **full-train, validation-only baseline correction**, not a new held-out test benchmark.
+- Notebook 03's LightGBM baseline uses additional context/engineered predictors; the revised full-training size removes the sample-size confound but **does not isolate model-family effects**. For a strict model-family comparison, fit LightGBM on the same 28 features.
+- Logistic Regression and Random Forest use fixed, untuned hyperparameters; `GroupKFold` hyperparameter search, planned 10-bin ECE, and the published SOTA benchmark are separate future tasks.
+- The correction was verified from the 10 December Colab run's saved outputs; full clean-environment reproduction has not been independently repeated here.
 
 ---
 
@@ -304,4 +302,4 @@ The AI-generated modeling notebooks included `round_num` in the model feature se
 
 ---
 
-**Completion check (9 December 2026):** Entries #1, #2, #3 and #5 document substantive flaws in AI-generated outputs with stated fixes, which meets the four-flaw requirement.  Entry #4 documents Alexandre's verified feature-schema refactor, but its classification as an AI-generated flaw remains conditional on confirming code provenance: until then, the one-entry-per-student requirement is met for Timothée and Baptiste and **conditional for Alexandre**.
+**Completion check (10 December 2026):** Entries #1, #2, #3, and #5 each document substantive corrected AI-assisted flaws with code-level evidence; #3 now includes a complete full-training execution. Entry #4 documents Alexandre's corrected AI-assisted feature-schema duplication, with available original-versus-corrected notebook evidence; attribution of each line to a specific historical prompt remains qualified. The group has five documented issues and at least one entry per student. GitHub synchronization and final independent presentation/report checks remain separate tasks.

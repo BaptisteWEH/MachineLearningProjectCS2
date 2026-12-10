@@ -1,7 +1,7 @@
 # CS2RB / ESILV A4 ML project — reviewed 10 December 2026
-# Versions below were retained from the existing repository. The GRU notebook
-# additionally requires PyTorch. Its exact Colab version MUST be confirmed,
-# pinned and tested before reproducibility is signed off.
+# Existing project versions are preserved below. PyTorch is pinned to the
+# exact CUDA 13.0 build reported by the successful Notebook 03 Colab run.
+# An end-to-end clean-environment installation remains to be verified.
 
 numpy==2.2.3
 pandas==2.2.3
@@ -15,7 +15,8 @@ xgboost==2.1.4
 shap==0.47.1
 jupyter==1.1.1
 
-# Temporary compatible range; replace with the version printed by the successful
-# Colab run (`python -c "import torch; print(torch.__version__)"`).
-# CPU/GPU wheel selection is environment-specific.
-torch>=2.5,<3.0
+# CUDA 13.0 PyTorch wheel, matching the executed GRU notebook.
+# The extra package index is needed to resolve the +cu130 wheel.
+# A CPU-only or non-NVIDIA environment requires a different torch build.
+--extra-index-url https://download.pytorch.org/whl/cu130
+torch==2.14.1+cu130

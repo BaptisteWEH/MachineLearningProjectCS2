@@ -1,7 +1,14 @@
-# CS2RB / ESILV A4 ML project — reviewed 10 December 2026
-# Existing project versions are preserved below. PyTorch is pinned to the
-# exact CUDA 13.0 build reported by the successful Notebook 03 Colab run.
-# An end-to-end clean-environment installation remains to be verified.
+# CS2RB / ESILV A4 ML project — reviewed 11 December 2026
+# All versions below are the ones used by the committed notebook outputs.
+# PyTorch is pinned to the exact CUDA 13.0 build reported by the successful
+# Notebook 03 GRU run.
+# Known gap: a full clean-environment installation has not been re-verified,
+# and no CPU-only wheel is declared (see README, "Current limitations").
+#
+# Note on xgboost: it is NOT imported by notebooks 01-04. It is kept pinned
+# because it is the algorithm of the published CS2RB Mirage benchmark we
+# compare against (0.4488 test Log-Loss), so the reference score can be
+# reproduced without resolving a different version later.
 
 numpy==2.2.3
 pandas==2.2.3

@@ -49,7 +49,7 @@ Large Parquet data files, generated CSVs, model checkpoints and local `outputs/`
 |---|---|---|
 | [`01_ingestion_eda.ipynb`](notebooks/01_ingestion_eda.ipynb) | Seven-map overview; Mirage data quality, missing/sentinel values, player-state and positional analysis; shared schema and grouped split checks. | EDA outputs saved. Some appended anti-leakage verification cells do not have saved execution outputs in the committed notebook; their results were separately documented in the governance log. |
 | [`02_features_baseline.ipynb`](notebooks/02_features_baseline.ipynb) | Constant probability, Logistic Regression and Random Forest using the **same 28 team-level features**. Training-only imputation/standardization and categorical buy-code encoding. | **15/15 code cells executed** on the full Mirage training partition; saved validation results. |
-| [`03_advanced_models.ipynb`](notebooks/03_advanced_models.ipynb) | Round-history score and momentum features; LightGBM with grouped `GridSearchCV`; controlled 28-feature versus expanded-feature comparisons; GRU sequence models; an equal-weight LightGBM–GRU probability blend. | **20/20 code cells executed**, with saved outputs and no Python error outputs (GitHub version checked 10 December 2026). Model comparisons, grouped tuning, GRU, blend and bootstrap results are available on the official validation split; no new final-test evaluation was run. |
+| [`03_advanced_models.ipynb`](notebooks/03_advanced_models.ipynb) | Round-history score and momentum features; LightGBM with grouped `GridSearchCV`; controlled 28-feature versus expanded-feature comparisons; GRU sequence models; an equal-weight LightGBM–GRU probability blend; 10-bin expected calibration error (ECE). | **21/21 code cells executed**, with saved outputs and no Python error outputs (last check 11 December 2026). Model comparisons, grouped tuning, GRU, blend, bootstrap and ECE results are available on the official validation split; no new final-test evaluation was run. |
 | [`04_final_analysis_contract_ready.ipynb`](notebooks/04_final_analysis_contract_ready.ipynb) | **Separate tactical LightGBM branch:** site pressure, short-term trends, CT-win and 30-second plant predictions, SHAP importance, confident errors and error breakdowns. | **14/14 code cells executed**. Its archived test table belongs to the **earlier tactical models**, **not** to the updated Notebook 03 GRU, tuning or blending experiments. |
 
 ### Confirmed full-training baseline results (Notebook 02)
@@ -75,6 +75,22 @@ These scores use **558,888 training snapshots from 1,574 matches** and **120,535
 | **LightGBM + GRU (equal 50/50 blend)** | Two separate model predictions | **0.44469** |
 
 All rows use the frozen validation partition, **not the held-out test set**. The baseline-model reproduction in Notebook 03 is very close to—but not numerically identical to—the Notebook 02 Random Forest result. GridSearchCV tested three paired configurations and returned the original `(num_leaves=15, min_child_samples=120)` setting for all four LightGBM variants; no tuning gain was observed in the controlled setting. The blend's advantage over current-state LightGBM is **0.00091** Log-Loss, with match-bootstrap 95% interval **[−0.00008, +0.00183]**, so superiority is not established.
+
+#### Calibration: 10-bin expected calibration error (Notebook 03)
+
+Notebook 03 section 15 (`## 15 — Probability calibration (10-bin ECE)`) implements the same 10 equal-width probability bins and snapshot weighting as the CS2RB reference `ece()` implementation. It re-uses the validation predictions already computed earlier in the notebook—no refitting and no test data—and saves `outputs/summaries/week3_v3_calibration_ece10.csv` plus a reliability diagram.
+
+| Model | Validation ECE (10 bins) ↓ | Validation Log-Loss ↓ | Validation Brier ↓ |
+|---|---:|---:|---:|
+| + Within-round changes | **0.00894** | 0.44511 | 0.15020 |
+| + Previous round score | 0.00932 | 0.44540 | 0.15022 |
+| Current state | 0.00954 | 0.44560 | 0.15033 |
+| + Both histories | 0.00959 | 0.44488 | 0.15008 |
+| **Equal blend: LightGBM + GRU** | 0.01161 | **0.44469** | **0.15004** |
+| Full-round GRU + score | 0.01263 | 0.44580 | 0.15037 |
+| Full-round GRU | 0.01400 | 0.44775 | 0.15106 |
+
+**How to read this:** all ECE values are below 0.015, so none of the fitted models is grossly miscalibrated. The ranking is nevertheless **not** the Log-Loss ranking: the best Log-Loss model (the blend) is only fifth on ECE, and the GRU alone is the worst calibrated. The differences between neighbouring rows are small and no interval is attached to them, so this table is descriptive only. ECE is a binning-based summary and is sensitive to the number of bins and to the score distribution; it is reported as a complement to Brier and reliability plots, not as a substitute.
 
 ### Comparison with the published CS2RB benchmark (Mirage)
 
@@ -119,7 +135,7 @@ The original tactical test-run evidence is retained in the team's shared materia
    python -m pip install -r requirements.txt
    ```
 
-   **Note:** The companion `requirements.txt` revision includes a compatible **PyTorch version range**, but its exact version must still be recorded from the successful Colab run and pinned after a clean-environment check. PyTorch GPU/CPU wheel choices depend on the target environment.
+   **Note:** PyTorch is pinned to the build recorded from the successful Notebook 03 Colab run (`torch==2.14.1+cu130`, resolved through the extra package index declared in `requirements.txt`). A CPU-only or non-NVIDIA machine requires a different wheel; replace that line before installing. A full clean-environment install has not yet been re-verified.
 
 3. Open the notebooks in their numeric order, using the setup cell to locate the repository/data root. Some notebooks provide Google Colab / shared-Drive fallbacks. For GRU training, a GPU is helpful but not mandatory.
 4. Review saved outputs and re-run changed cells when code has been updated. Reproduce the final-test branch **only** with the established frozen configurations and without further selection on test results.
@@ -130,10 +146,11 @@ The original tactical test-run evidence is retained in the team's shared materia
 
 - Notebook 03 is fully executed, but its best 50/50 blend improves over static LightGBM by only **0.00091** Log-Loss; the match-bootstrap 95% interval **[−0.00008, +0.00183]** includes zero. We cannot claim a statistically established ensemble gain.
 - The paper-derived comparison above is **descriptive**, not a like-for-like replication: our tactical LightGBM uses additional engineered features, differs in architecture/tuning and is one archived test run rather than the paper's four-seed average. A direct 28-feature benchmark under matched settings has not been run on the frozen test partition.
-- The current `README.md` documents the code's measured capabilities, not a finished production application. The original project's planned 10-bin expected calibration error (ECE) and feature-level attribution of *win-probability swings* should not be claimed as completed merely because Brier, reliability plots and SHAP feature importance exist.
+- The current `README.md` documents the code's measured capabilities, not a finished production application. The planned 10-bin expected calibration error (ECE) **is** now computed on the validation partition (Notebook 03), but no post-hoc recalibration (`CalibratedClassifierCV`, isotonic) was attempted, nor is any ECE value available for the frozen test partition. Feature-level attribution of *win-probability swings* over time remains unimplemented: SHAP gives per-snapshot feature contributions, not a decomposition of how each feature moved the probability between two snapshots.
 - Snapshot observations are correlated within rounds and matches; uncertainty analyses should resample at match level rather than treating every snapshot as independent.
 - Approximate bombsite proximity ignores walls, visibility, utility usage and true tactical site control. A predicted near-term bomb plant is not a direct site-take label.
-- Record the actual Colab PyTorch version, choose the CPU/GPU installation policy, pin the tested version and confirm end-to-end execution in a clean environment before final submission. Five Notebook 01 verification code cells also need their outputs saved in the committed notebook.
+- PyTorch is now pinned to the build reported by the successful Notebook 03 Colab run. What is still missing is a clean-environment (CPU-only) end-to-end re-installation check, and an explicit CPU/GPU installation policy for readers without an NVIDIA GPU. Five Notebook 01 verification code cells (the `src/data.py` contract, split, coverage, grouped-fold and sentinel checks) still have no saved outputs in the committed notebook; their results are documented in the governance log instead.
+- **Missing deliverable:** the final report (`report/Report_Group_XX.pdf`) is not yet written; `report/` currently holds the Week 1 specification and the Week 2 report only. No LaTeX build is stored in the repository, so the `.tex` sources must be compiled (any standard TeX distribution or Overleaf) before submission.
 
 ## Team and responsible AI usage
 

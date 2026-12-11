@@ -230,3 +230,19 @@ data/
 *.csv
 # Jupyter checkpoint backups
 .ipynb_checkpoints/
+
+# Local-only artifacts (kept on disk, not part of the submitted repository)
+# Internal code-review checklist used before the defence
+CODE_REVIEW_TODO.md
+CODE_REVIEW_TODO.pdf
+# Course deliverables built from the slide deck (handed in outside this repo)
+Cours_Video_*.mp4
+Cours_Presentation_*.pdf
+*.mp4
+# Slide deck and video assembly workspace (local defence material)
+# Ignore the whole folder; to publish the deck, commit it explicitly with
+#   git add -f slides/CS2_Mirage_Full_Deck.pdf
+slides/
+video_cours/
+# Office lock files
+.~lock.*#

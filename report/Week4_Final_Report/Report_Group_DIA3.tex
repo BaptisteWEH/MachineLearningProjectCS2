@@ -15,7 +15,7 @@
 \usepackage{array}
 \usepackage[hidelinks]{hyperref}
 
-\graphicspath{{figures/}{Week2_Report/figures/}}
+\graphicspath{{figures/}{../Week2_Report/figures/}}
 
 \setlist{itemsep=2pt,topsep=3pt}
 \setlength{\parskip}{4pt}
@@ -169,7 +169,7 @@ Three feature sets are compared on top of the 28 aggregates: \textbf{33} current
 \subsection{AI governance}
 \label{sec:audit}
 
-The project was built with AI assistance under an explicit audit protocol, documented in \code{ai\_governance/}: six constrained prompt entries (at least one per student) and five audited AI-originated flaws, each with root cause and corrected code. Three of them changed our results rather than our wording: categorical buy codes summarised with a mean, dead players zero-padded into spatial statistics, and a baseline trained on a 200{,}000-snapshot cap whose Log-Loss was reported as if computed on the full data. The corrected full-training baseline (558{,}888 snapshots) is what appears in Table~\ref{tab:baseline}; the earlier numbers were retained only as a documented historical experiment. One audit item is deliberately left open: a \code{round\_num} ablation is promised in the audit log but not yet executed, so no result in this report depends on it.
+The project was built with AI assistance under an explicit audit protocol, documented in \code{ai\_governance/}: six constrained prompt entries (at least one per student) and five audited AI-originated flaws, each with root cause and corrected code. Three of them changed our results rather than our wording: categorical buy codes summarised with a mean, dead players zero-padded into spatial statistics, and a baseline trained on a 200{,}000-snapshot cap whose Log-Loss was reported as if computed on the full data. The corrected full-training baseline (558{,}888 snapshots) is what appears in Table~\ref{tab:baseline}; the earlier numbers were retained only as a documented historical experiment. The \code{round\_num} ablation recorded in the audit log was run on validation in an earlier version of Notebook~03, with the same model and data and only that column changed: Log-Loss 0.44498 without it versus 0.44539 with it (Brier 0.15012 vs 0.15029). The round number therefore brings no observed gain; no bootstrap interval was computed for this difference, so we do not call it a significant effect.
 
 \section{Results}
 \label{sec:results}
@@ -454,7 +454,7 @@ LaTeX (bonus) & Written in LaTeX with tables, sub-figures and a manual bibliogra
 Clarity (bonus/malus) & Structured along the imposed template, with the numbers in tables and the interpretation in prose. \\
 Uncertainty & Every comparison that matters carries a match-level bootstrap interval; the negative results are kept. \\
 Failure modes & Five specific modes discussed, one per subsection of Section~5, including an irreducible error case. \\
-Known weakness & One map only; no like-for-like test benchmark; the \code{round\_num} ablation promised in the audit log is not executed; a full clean-environment re-installation of the Python stack is not verified. \\
+Known weakness & One map only; no like-for-like test benchmark; the \code{round\_num} ablation has no confidence interval; a full clean-environment re-installation of the Python stack is not verified. \\
 \bottomrule
 \end{tabular}
 \end{table}

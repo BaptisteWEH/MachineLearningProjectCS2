@@ -30,7 +30,8 @@ This document records responsibility for the **files and experiments actually pr
 - Implemented the 28-feature constant-probability, Logistic Regression and Random Forest baselines, with fitting restricted to the training partition and comparison on the frozen Mirage validation partition.
 - Identified and documented the original **200,000-snapshot training cap** and inconsistent Log-Loss clipping. The corrections were applied and the full-data notebook was then executed and checked by Alexandre on behalf of the team; the saved run contains **558,888 training snapshots / 1,574 training matches** and **120,535 validation snapshots / 336 validation matches**.
 - The team verified full-training validation Log-Loss of **0.4571 (Logistic Regression)** and **0.4573 (Random Forest)**; the initial finding and subsequent correction are recorded in `AI_AUDIT.md` **Entry #3** and the critical review in `PROMPT_LOG.md` **Entry #4**.
-- Contributed to Week 2 reporting and interpretation. The small baseline difference should not be claimed statistically significant without additional analysis.
+- Wrote the Week 2 report ([`report/Week2_Report/`](../report/Week2_Report/)) and the Week 3 report ([`report/Week3_Report/`](../report/Week3_Report/)), with every number traced to the executed notebooks 01–03; both AI-assisted drafts are disclosed in `PROMPT_LOG.md` Entry #4 (§5, §6). The small baseline difference is not claimed statistically significant.
+- Organised the submission layout (one folder per weekly report, final report PDF at `report/Report_Group_DIA3.pdf` as required by the Moodle structure) and reconciled the governance files with the repository (`round_num` ablation status, references to removed notebooks).
 
 ### Alexandre Flavigny — M3
 
@@ -38,7 +39,7 @@ This document records responsibility for the **files and experiments actually pr
 - Implemented or integrated Notebook 03's tabular advanced-model experiments: LightGBM variants with current state, previous-round score and within-round history; train-only match-grouped `GridSearchCV`; controlled algorithm/feature/tuning comparisons; full-round GRUs; and a **fixed 50/50 LightGBM–GRU probability ensemble**.
 - Developed or integrated the earlier tactical site-pressure/momentum analysis and Notebook 04's **SHAP feature attribution**, confident-error inspection and error breakdowns for round-win and 30-second bomb-plant predictions.
 - Centralized the team/context feature schema in the tactical notebook branch and documented the duplicated-schema issue in `AI_AUDIT.md` **Entry #4** and `PROMPT_LOG.md` **Entry #5**. Executed and checked the corrected full-training M2 baseline on the team’s behalf.
-- **Evidence boundary:** Notebook 03 now has **20/20 executed code cells** on the official train/validation partitions. Its 50/50 LightGBM–GRU blend reaches **0.44469 validation Log-Loss**, but the gain over LightGBM is not statistically established (match-bootstrap interval includes zero). Notebook 04's archived tactical **test** values are not test results for the new GRU or ensemble.
+- **Evidence boundary:** Notebook 03 now has **21/21 executed code cells** on the official train/validation partitions. Its 50/50 LightGBM–GRU blend reaches **0.44469 validation Log-Loss**, but the gain over LightGBM is not statistically established (match-bootstrap interval includes zero). Notebook 04's archived tactical **test** values are not test results for the new GRU or ensemble.
 
 ## Distinction between the two advanced-model branches
 
@@ -57,14 +58,15 @@ Maintaining this separation prevents accidentally attributing the archived test 
 - **Responsible AI use:** Human review and corrections are documented in [`PROMPT_LOG.md`](PROMPT_LOG.md) and [`AI_AUDIT.md`](AI_AUDIT.md). Record the actual origin of AI-generated assistance; do not reconstruct unverifiable prompts or invent numerical results.
 - **Reporting:** Cite the CS2RB dataset and source code, preserve links to executed evidence, and complete the paper-matched state-of-the-art benchmark before claiming a SOTA comparison.
 
-## Status at documentation update — 10 December 2026
+## Status at documentation update — 11 December 2026
 
 | Deliverable | Current evidence |
 |---|---|
-| Notebook 01 — Data/EDA | 30 of 35 code cells have saved execution counts; appended verification cells are documented separately in AI governance. |
+| Notebook 01 — Data/EDA | **35 of 35 code cells executed**, with saved outputs and no notebook error outputs. |
 | Notebook 02 — Full-training baselines | **15 of 15 code cells executed**, with saved outputs and no notebook error outputs. |
-| Notebook 03 — Advanced-model extensions | **20 of 20 code cells executed**, no saved Python errors; all new development experiments and bootstrap outputs available. |
+| Notebook 03 — Advanced-model extensions | **21 of 21 code cells executed**, no saved Python errors; all new development experiments and bootstrap outputs available. |
 | Notebook 04 — Tactical SHAP | **14 of 14 code cells executed**; archived frozen test table is from the earlier tactical branch. |
 | State-of-the-art benchmark | Published full-scale Mirage **test** scores verified from Bishop's Table 2: XGBoost 0.4488 ± 0.0003; Set Transformer 0.4486 ± 0.0005. The archived tactical LightGBM score is 0.44877 on the test partition (one run); comparison remains **descriptive** because feature/model/seed protocols differ. The new GRU ensemble is validation-only. |
+| Reports | Week 1 specification (3 pages), Week 2 and Week 3 reports (4 pages each), final report `report/Report_Group_DIA3.pdf` (12 pages, LaTeX source in `report/Week4_Final_Report/`) and the oral-defence slides `report/Week4_Final_Report/CS2_Mirage_Presentation.pptx`. |
 
-This record is based on the saved notebook outputs reviewed on 10 December 2026. Read `README.md` for the paper's exact source values and metric distinctions. Before final submission, record the PyTorch version used in Colab, save the outstanding Notebook 01 verification outputs, and reconcile any additional student-reported contributions using the Git history and governance log.
+This record is based on the saved notebook outputs reviewed on 11 December 2026. Read `README.md` for the paper's exact source values and metric distinctions. The PyTorch build used for the GRU run is pinned in `requirements.txt` (`torch==2.14.1+cu130`); a full clean-environment reinstallation has not been re-verified.

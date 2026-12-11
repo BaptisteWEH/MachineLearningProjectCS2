@@ -246,3 +246,6 @@ slides/
 video_cours/
 # Office lock files
 .~lock.*#
+
+# Interactive demo notebook: local only, not part of the submission
+notebooks/05_interactive_round_demo.ipynb

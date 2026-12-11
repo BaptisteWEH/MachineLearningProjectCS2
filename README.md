@@ -32,11 +32,11 @@ MachineLearningProjectCS2/
 │   ├── 03_advanced_models.ipynb
 │   └── 04_final_analysis_contract_ready.ipynb
 ├── report/
-│   ├── Report_Group_DIA3.tex      # final report (source)
-│   ├── Report_Group_DIA3.pdf      # final report (compiled, 12 pages)
-│   ├── figures/                   # figures of the final report
-│   ├── Week1_Specification.md / .tex / .pdf
-│   └── Week2_Report/              # .tex + .pdf + figures
+│   ├── Week1_Report/              # Week1_Specification (.md / .tex / .pdf)
+│   ├── Week2_Report/              # .tex + .pdf + figures
+│   ├── Week3_Report/              # .tex + .pdf + figures
+│   ├── Week4_Final_Report/        # Report_Group_DIA3.tex + figures/ + CS2_Mirage_Presentation.pptx (oral defence)
+│   └── Report_Group_DIA3.pdf      # final report (compiled, 12 pages), at the path required by the Moodle structure
 └── ai_governance/
     ├── CONTRIBUTIONS.md
     ├── PROMPT_LOG.md
@@ -49,7 +49,7 @@ Large Parquet data files, generated CSVs, model checkpoints and local `outputs/`
 
 | Notebook | Question and implementation | Evidence status |
 |---|---|---|
-| [`01_ingestion_eda.ipynb`](notebooks/01_ingestion_eda.ipynb) | Seven-map overview; Mirage data quality, missing/sentinel values, player-state and positional analysis; shared schema and grouped split checks. | EDA outputs saved. Some appended anti-leakage verification cells do not have saved execution outputs in the committed notebook; their results were separately documented in the governance log. |
+| [`01_ingestion_eda.ipynb`](notebooks/01_ingestion_eda.ipynb) | Seven-map overview; Mirage data quality, missing/sentinel values, player-state and positional analysis; shared schema and grouped split checks. | **35/35 code cells executed**, with saved outputs and no Python error outputs (last check 11 December 2026), including the appended anti-leakage verification cells. |
 | [`02_features_baseline.ipynb`](notebooks/02_features_baseline.ipynb) | Constant probability, Logistic Regression and Random Forest using the **same 28 team-level features**. Training-only imputation/standardization and categorical buy-code encoding. | **15/15 code cells executed** on the full Mirage training partition; saved validation results. |
 | [`03_advanced_models.ipynb`](notebooks/03_advanced_models.ipynb) | Round-history score and momentum features; LightGBM with grouped `GridSearchCV`; controlled 28-feature versus expanded-feature comparisons; GRU sequence models; an equal-weight LightGBM–GRU probability blend; 10-bin expected calibration error (ECE). | **21/21 code cells executed**, with saved outputs and no Python error outputs (last check 11 December 2026). Model comparisons, grouped tuning, GRU, blend, bootstrap and ECE results are available on the official validation split; no new final-test evaluation was run. |
 | [`04_final_analysis_contract_ready.ipynb`](notebooks/04_final_analysis_contract_ready.ipynb) | **Separate tactical LightGBM branch:** site pressure, short-term trends, CT-win and 30-second plant predictions, SHAP importance, confident errors and error breakdowns. | **14/14 code cells executed**. Its archived test table belongs to the **earlier tactical models**, **not** to the updated Notebook 03 GRU, tuning or blending experiments. |
@@ -152,7 +152,7 @@ The original tactical test-run evidence is retained in the team's shared materia
 - Snapshot observations are correlated within rounds and matches; uncertainty analyses should resample at match level rather than treating every snapshot as independent.
 - Approximate bombsite proximity ignores walls, visibility, utility usage and true tactical site control. A predicted near-term bomb plant is not a direct site-take label.
 - PyTorch is now pinned to the build reported by the successful Notebook 03 Colab run. What is still missing is a clean-environment (CPU-only) end-to-end re-installation check, and an explicit CPU/GPU installation policy for readers without an NVIDIA GPU. Five Notebook 01 verification code cells (the `src/data.py` contract, split, coverage, grouped-fold and sentinel checks) still have no saved outputs in the committed notebook; their results are documented in the governance log instead.
-- **Submission naming:** the team has no group number, so the identifier used everywhere is the major `DIA3` (`Report_Group_DIA3.pdf`, Moodle archive `Group_DIA3_DS_Project.zip`). The three PDFs in `report/` were compiled with Tectonic (TeX Live bundle, XeTeX engine) and are stored in the repository, so the sources can be checked without any local installation; recompile with `tectonic -X compile report/Report_Group_DIA3.tex` after any edit.
+- **Submission naming:** the team has no group number, so the identifier used everywhere is the major `DIA3` (`Report_Group_DIA3.pdf`, Moodle archive `Group_DIA3_DS_Project.zip`). The four report PDFs (Week 1, Week 2, Week 3 and the final `report/Report_Group_DIA3.pdf`) were compiled with Tectonic (TeX Live bundle, XeTeX engine) and are stored in the repository, so they can be read without any local installation. After editing the final report, recompile it to its required location with `tectonic -X compile report/Week4_Final_Report/Report_Group_DIA3.tex --outdir report`; weekly reports compile in place, e.g. `tectonic -X compile report/Week3_Report/Week3_Report.tex`.
 
 ## Team and responsible AI usage
 

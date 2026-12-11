@@ -203,10 +203,10 @@ log_loss(y_valid.to_numpy()[mask], clipped_probability(p)[mask], labels=[0, 1])
 ## Audit Entry #4 — Alexandre: Duplicated feature schema in AI-assisted modeling notebooks
 
 **Detected:** Team review, 9 December 2026  
-**Affected files:** `notebooks/03_spatiotemporal_sequences.ipynb`, `notebooks/04_final_analysis.ipynb`  
+**Affected files:** `notebooks/03_spatiotemporal_sequences.ipynb`, `notebooks/04_final_analysis.ipynb` (original versions, kept on the team's shared Drive and never committed)  
 **Issue category:** Feature contract drift / reproducibility risk  
 **Severity:** Methodologically significant if notebooks diverge; no demonstrated train/test leakage from this duplication alone.  
-**Provenance qualification:** These are AI-assisted notebooks, but the inaccessible earlier chat prevents us from independently attributing each duplicated line to a specific AI response. Confirm that attribution before labeling it a proven AI-generated error in the final submission.
+**AI provenance:** Both notebooks were generated with ChatGPT during Alexandre's M3 development (see `PROMPT_LOG.md` Entry #5); Audit Entry #5 independently classifies the same modeling code as AI-generated. The original development chat is no longer accessible, so the flaw is attributed to the AI-generated notebook code as a whole, not to one quoted AI response.
 
 ### 1. Flaw observed in the original notebook code
 
@@ -218,7 +218,7 @@ FEATURES = ['elapsed_s', 'time_since_plant', 'is_pistol', ...]
 BASE = FEATURES + ['round_num', 'alive_adv', 'hp_adv', 'equip_adv', 'bomb_time_left']
 ```
 
-This did not in itself demonstrate target leakage, but it created a route to unnoticed feature-set drift across notebooks, incorrect comparison claims, and brittle future changes. A teammate caught the issue during review.
+This did not in itself demonstrate target leakage, but it created a route to unnoticed feature-set drift across notebooks, incorrect comparison claims, and brittle future changes. Timothée flagged the issue in team review; Alexandre then constrained ChatGPT to correct it and verified the executed result himself (`PROMPT_LOG.md` Entry #5).
 
 ### 2. Root cause and statistical consequence
 
@@ -250,7 +250,7 @@ The notebook setup in those historical corrected copies was also modified to ret
 - Notebook 03's saved execution output shows **558,888** training snapshots, **120,535** validation snapshots, and **120,289** reserved test snapshots.
 - Notebook 03's final-test gate prints **“Final test not run.”**
 - Both historical corrected notebook copies on Drive have saved execution outputs; their names do not identify two files currently committed to this GitHub repository. The active Notebook 03 uses a checked local list, while the active Notebook 04 imports the centralized list.
-- An additional validation-only ablation uses the same model/settings and changes only `round_num`:
+- An additional validation-only ablation (cell 19 of the corrected Notebook 03 copy, commit `792b85f`) uses the same model/settings and changes only `round_num`:
 
 | Validation metric | Without `round_num` | With `round_num` |
 |---|---:|---:|
@@ -264,17 +264,17 @@ The comparison suggests no benefit from `round_num` on this Mirage validation ru
 
 1. Some player subsets and task-specific engineered features are still constructed locally. The correction centralizes the **shared team/context contract**, not every downstream engineered variable.
 2. A notebook's saved output is evidence of execution, but does not replace a documented clean-environment reproduction of all dependencies and paths.
-3. The provenance of the specific duplicated code as an **AI** error needs confirmation from the student who used the assistant. If that cannot be confirmed, retain this as a code-review finding and use a different demonstrably AI-generated flaw for the individual AI-audit requirement.
+3. The exact prompt behind each duplicated line cannot be quoted, because the original development chat is no longer accessible. The attribution rests on the notebooks having been produced with ChatGPT (Entry #5) and is consistent with Audit Entry #5.
 4. The current Notebook 03 includes a conditional feature-schema consistency assertion; Notebook 04 imports the schema. A complete central-import refactor of Notebook 03 is **not claimed** here.
 
-**Before/after artifacts (historical Drive versions):** `03_spatiotemporal_sequences.ipynb`, `04_final_analysis.ipynb`, and the separately named `_contract_ready` copies. **Current repository files:** `notebooks/03_advanced_models.ipynb`, `notebooks/04_final_analysis_contract_ready.ipynb`, `src/data.py`.
+**Before/after artifacts (historical Drive versions):** `03_spatiotemporal_sequences.ipynb`, `04_final_analysis.ipynb`, and the separately named `_contract_ready` copies. **Current repository files:** `notebooks/03_advanced_models.ipynb`, `notebooks/04_final_analysis_contract_ready.ipynb`, `src/data.py`. The corrected Notebook 03 copy was also committed to GitHub (`792b85f`) before being removed in `809f501`; it remains recoverable with `git show 792b85f:notebooks/03_spatiotemporal_sequences_contract_ready.ipynb`.
 
 ---
 
 ## Audit Entry #5 — `round_num` Used as a Feature While the Column Contract Excluded It (Contract/Code Inconsistency)
 
 * **Author:** Timothée Soulez Barselo
-* **Module / File:** `notebooks/03_tactical_models.ipynb` cell 17, `notebooks/04_model_interpretation.ipynb` cell 12 vs `src/data.py` (`ID_COLUMNS`)
+* **Module / File:** `notebooks/03_tactical_models.ipynb` cell 17, `notebooks/04_model_interpretation.ipynb` cell 12 vs `src/data.py` (`ID_COLUMNS`). Both notebooks were later removed from the repository (`87a6caa`, `e03f815`) and remain recoverable from git history.
 * **Date:** 2026-12-09
 * **Severity:** Substantive (Governance / reproducibility of the stated protocol)
 
@@ -291,15 +291,15 @@ The AI-generated modeling notebooks included `round_num` in the model feature se
 
 **Before:** `ID_COLUMNS = ["demo_id", "match_id", "round_num", "tick", "fe_tick"]`, `EXCLUDED_COLUMNS` = 8 columns, contract "28 + 100 + 8 = 136".
 
-**After (verified):** new `CONTEXT_COLUMNS = ["round_num"]` ("match context known live at time t — NOT an identifier"); `ID_COLUMNS = ["demo_id", "match_id", "tick", "fe_tick"]`; `EXCLUDED_COLUMNS` = 7 columns; `ALL_STATE_COLUMNS = FEATURE_COLUMNS + CONTEXT_COLUMNS + EXCLUDED_COLUMNS` = 136 (asserts updated in `check_column_contract`, which now also returns `context: 1`). Aligned: notebook 01 cells 96/97/104, `report/Week1_Specification.md` §7 and `.tex` §7.
+**After (verified):** new `CONTEXT_COLUMNS = ["round_num"]` ("match context known live at time t — NOT an identifier"); `ID_COLUMNS = ["demo_id", "match_id", "tick", "fe_tick"]`; `EXCLUDED_COLUMNS` = 7 columns; `ALL_STATE_COLUMNS = FEATURE_COLUMNS + CONTEXT_COLUMNS + EXCLUDED_COLUMNS` = 136 (asserts updated in `check_column_contract`, which now also returns `context: 1`). Aligned: notebook 01 cells 96/97/104, `report/Week1_Report/Week1_Specification.md` §7 and `.tex` §7.
 
 ### 4. Verification & Impact
 
 * `check_column_contract(ALL_STATE_COLUMNS)` passes: `{'team_features': 28, 'player_features': 100, 'context': 1, 'excluded': 7, 'total': 136}`; context and excluded sets are disjoint.
-* **Comparability caveat / evidence status:** The original CS2RB paper's 28 aggregate predictors do not include `round_num`. A **historical, separately executed validation ablation** in the earlier spatiotemporal notebook compared one fixed model with and without this feature: Log-Loss **0.44498 without** versus **0.44539 with**; Brier **0.15012 versus 0.15029**; ROC-AUC **0.86117 versus 0.86085**. These results are **not a new experiment in the currently committed `notebooks/03_advanced_models.ipynb`**, and no dedicated match-bootstrap confidence interval for that ablation is available. Consequently, no statistical-significance claim about `round_num` is made.
+* **Comparability caveat / evidence status:** The original CS2RB paper's 28 aggregate predictors do not include `round_num`. A **historical, separately executed validation ablation** in the earlier spatiotemporal notebook (cell 19, commit `792b85f`) compared one fixed model with and without this feature: Log-Loss **0.44498 without** versus **0.44539 with**; Brier **0.15012 versus 0.15029**; ROC-AUC **0.86117 versus 0.86085**. These results are **not a new experiment in the currently committed `notebooks/03_advanced_models.ipynb`**, and no dedicated match-bootstrap confidence interval for that ablation is available. Consequently, no statistical-significance claim about `round_num` is made.
 * **Final-model status:** Reclassifying `round_num` as an allowed *context feature* fixed the schema contradiction; the audit does **not** require removing it globally or changing already reported test scores. The current Notebook 03 uses the derived `round_idx` in all four compared LightGBM variants; Notebook 04 uses `round_num` for its tactical task. These are distinct modeling configurations. The effects on rare overtime rounds (`round_num` > 24) were **not separately quantified**; this is a limitation, not a completed verification or pending requirement for the submitted results.
 
 
 ---
 
-**Completion check (10 December 2026):** Entries #1, #2, #3, and #5 each document substantive corrected AI-assisted flaws with code-level evidence; #3 now includes a complete full-training execution. Entry #4 documents Alexandre's corrected AI-assisted feature-schema duplication, with available original-versus-corrected notebook evidence; attribution of each line to a specific historical prompt remains qualified. The group has five documented issues and at least one entry per student. GitHub synchronization and final independent presentation/report checks remain separate tasks.
+**Completion check (11 December 2026):** Entries #1, #2, #3, and #5 each document substantive corrected AI-assisted flaws with code-level evidence; #3 includes a complete full-training execution. Entry #4 documents Alexandre's corrected flaw in ChatGPT-generated notebooks (feature-schema duplication), with original-versus-corrected evidence; only the exact prompt behind each line cannot be quoted. The group has five documented flaws and at least one entry per student (Timothée #1, #2, #5; Baptiste #3; Alexandre #4).

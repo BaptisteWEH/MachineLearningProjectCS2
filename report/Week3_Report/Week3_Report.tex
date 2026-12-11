@@ -1,0 +1,199 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{enumitem}
+\usepackage[compact]{titlesec}
+\usepackage[hidelinks]{hyperref}
+
+\setlist{itemsep=1pt,topsep=2pt}
+\setlength{\parskip}{3pt}
+\setlength{\parindent}{0pt}
+\captionsetup{font=small,labelfont=bf}
+\titlespacing*{\section}{0pt}{8pt}{3pt}
+
+\begin{document}
+
+\begin{center}
+{\Large\bfseries Week 3 Report --- Model Development and Experiments}\\[3pt]
+{\large Real-Time Round-Win Prediction in Counter-Strike 2}\\[4pt]
+Alexandre Flavigny \quad Timoth\'ee Soulez Barselo \quad Baptiste Wehry\\
+ESILV A4 --- Data \& AI Major --- Machine Learning Project 2026
+\end{center}
+
+Last week we built a leak-free pipeline and two baselines on the map \textbf{Mirage}. This week we try to beat them. Our question is: \emph{does knowing how the round got here (round history, match score) improve the CT win probability, compared with the current game state alone?} We test stronger tree models, new features, a recurrent neural network and an ensemble. All numbers come from \texttt{notebooks/03\_advanced\_models.ipynb} and use the \textbf{validation} set only. The test set is still not used.
+
+\section{Limits of pipeline v0.1}
+
+Week 2 left four open problems, which define the work of this week:
+\begin{itemize}
+  \item \textbf{Capped training data.} The baselines used 200,000 snapshots. We re-ran them on the full training set (558,888 snapshots, 1,574 matches): Logistic Regression now reaches 0.4571 and Random Forest 0.4573.
+  \item \textbf{No interactions in the linear model.} Logistic Regression cannot learn ``plant $\times$ players alive'' by itself.
+  \item \textbf{No memory.} Every model sees one snapshot. It does not know what happened 5 or 15 seconds earlier, nor the match score.
+  \item \textbf{No uncertainty.} We had no confidence interval, so we could not say if a small gain was real.
+\end{itemize}
+
+\section{Learning and testing plan}
+
+We keep the Week 2 protocol and add three rules:
+\begin{itemize}
+  \item \textbf{Same data for every model:} the official chronological split, 1,574 training matches and 336 validation matches (120,535 snapshots). No match is in two sets.
+  \item \textbf{Tuning inside the training set only:} \texttt{GridSearchCV} with \texttt{GroupKFold(3)} grouped by \texttt{match\_id}, on a subsample of whole matches (up to about 180,000 snapshots). Then the chosen settings are re-fitted on all training data.
+  \item \textbf{One change at a time:} to know \emph{why} a model is better, we change only the algorithm, or only the features, or only the tuning.
+  \item \textbf{Match-level bootstrap:} to get a 95\% interval on a gain, we resample whole validation \emph{matches}, not rows~\cite{bootstrap}. Snapshots of one match are correlated, so resampling rows would give intervals that are too narrow.
+\end{itemize}
+Our metrics are the same as in Week 2 (Log-Loss as main metric, Brier score, ROC-AUC, round-weighted Log-Loss), plus the \textbf{Expected Calibration Error} (ECE, 10 bins), computed like in the CS2RB reference code~\cite{cs2rb}.
+
+\section{Models}
+
+\textbf{Advanced version of a course algorithm: LightGBM}~\cite{lightgbm}. Gradient-boosted trees learn interactions automatically, and CS2RB uses the same family (XGBoost) as its reference. It handles missing values natively, so dead-side distances stay missing. We tune \texttt{num\_leaves} / \texttt{min\_child\_samples} over three pairs: (15/120), (31/100), (63/200), with 260 trees and learning rate 0.05.
+
+\textbf{New features.} We train LightGBM on four feature sets:
+\begin{itemize}
+  \item \textbf{Current state} (33): the 28 features + alive, HP and equipment advantages, bomb timer and round index.
+  \item \textbf{+ Previous round score} (36): score of each team before the round, rebuilt from earlier round winners and swapped at half-time. It is available for 95.8\% of snapshots (not for round 1 and overtime).
+  \item \textbf{+ Within-round changes} (51): 18 features that compare the current snapshot with 1 and 3 snapshots earlier \emph{in the same round} (e.g.\ ``CT lost 2 players in the last 15 seconds'').
+  \item \textbf{+ Both histories} (54).
+\end{itemize}
+
+\textbf{Algorithm outside the course: a GRU.} A Gated Recurrent Unit~\cite{gru,chung} is a recurrent neural network. It reads the snapshots of a round in order and keeps a hidden ``memory'' of the past. Chung et al.~\cite{chung} found that GRUs perform as well as LSTMs on sequence tasks with a simpler design, which suits our short rounds (about 17 snapshots per round on average). Our GRU is \textbf{unidirectional}: at time $t$ it only sees snapshots up to $t$. We test this in the notebook: adding future snapshots does not change earlier predictions. Settings: 1 layer, hidden size 48 or 80 (chosen on held-out \emph{training} matches: 80 wins, 0.4510 vs 0.4513), Adam, 7 epochs, early stopping. A second GRU also receives the previous round score.
+
+\textbf{Ensemble.} We average the LightGBM (current state) and GRU probabilities, 50\%/50\%. The weight was fixed \emph{before} looking at the result, so nothing is fitted on the validation labels. Mixing two very different families (trees and a neural network) can help if their errors are different.
+
+\section{Results}
+
+\subsection{Algorithm, features or tuning?}
+
+\begin{table}[!ht]
+\centering
+\small
+\begin{tabular}{llccc}
+\toprule
+Model & Features & Val.\ Log-Loss & Brier & ROC-AUC \\
+\midrule
+Logistic Regression (baseline) & 28 & 0.45714 & 0.15394 & 0.85465 \\
+Random Forest (baseline) & 28 & 0.45755 & 0.15373 & 0.85719 \\
+LightGBM, fixed settings & 28 & 0.44575 & 0.15028 & \textbf{0.86128} \\
+LightGBM, fixed settings & 33 & \textbf{0.44560} & 0.15033 & 0.86077 \\
+LightGBM, \texttt{GridSearchCV} & 33 & \textbf{0.44560} & 0.15033 & 0.86077 \\
+\midrule
+\multicolumn{2}{l}{Algorithm effect (LR $\rightarrow$ LightGBM, same 28 features)} & $-0.01139$ & & \\
+\multicolumn{2}{l}{Feature effect (28 $\rightarrow$ 33 features)} & $-0.00015$ & & \\
+\multicolumn{2}{l}{Tuning effect (fixed $\rightarrow$ searched)} & $0.00000$ & & \\
+\bottomrule
+\end{tabular}
+\caption{Controlled comparison on the full training set (lower Log-Loss is better).}
+\label{tab:controlled}
+\end{table}
+
+\begin{itemize}
+  \item \textbf{The algorithm is what matters.} With the \emph{same} 28 features, LightGBM beats Logistic Regression by 0.0114 Log-Loss. Trees learn the interactions that the linear model misses.
+  \item \textbf{Our 5 extra current-state features add almost nothing} (0.00015): LightGBM already finds these differences from the raw columns.
+  \item \textbf{Tuning chose the original setting} (15 leaves, 120 samples per leaf) for all four feature sets. Cross-validated Log-Loss gets worse with bigger trees (0.4616 $\rightarrow$ 0.4678 $\rightarrow$ 0.4791 for the current state). Bigger trees overfit. The best value is at the \emph{edge} of our grid, so even smaller trees could be better: the grid is too narrow, and we will extend it.
+\end{itemize}
+
+\subsection{History, GRU and ensemble}
+
+\begin{table}[!ht]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccc}
+\toprule
+Model & Val.\ Log-Loss & Round-weighted & Gain [95\% CI] & ECE \\
+\midrule
+\textbf{Blend: LightGBM + GRU} & \textbf{0.44469} & \textbf{0.4229} & $+0.00091$ [$-0.00008$, $+0.00183$] & 0.0116 \\
++ Both histories & 0.44488 & 0.4237 & $+0.00072$ [$-0.00009$, $+0.00154$] & 0.0096 \\
++ Within-round changes & 0.44511 & 0.4239 & $+0.00049$ [$+0.00013$, $+0.00086$] & \textbf{0.0089} \\
++ Previous round score & 0.44540 & 0.4242 & $+0.00020$ [$-0.00069$, $+0.00102$] & 0.0093 \\
+Current state (LightGBM) & 0.44560 & 0.4243 & reference & 0.0095 \\
+GRU + score & 0.44580 & 0.4243 & $-0.00020$ [$-0.00222$, $+0.00184$] & 0.0126 \\
+GRU & 0.44775 & 0.4251 & $-0.00214$ [$-0.00436$, $+0.00019$] & 0.0140 \\
+\midrule
+Logistic Regression (baseline) & 0.45714 & --- & --- & --- \\
+\bottomrule
+\end{tabular}
+\caption{Validation results. A positive gain means better than LightGBM on the current state. The interval comes from a match-level bootstrap.}
+\label{tab:advanced}
+\end{table}
+
+\begin{figure}[!ht]
+  \centering
+  \begin{subfigure}{0.49\linewidth}
+    \includegraphics[width=\linewidth]{figures/model_comparison_nb03.png}
+    \caption{Validation Log-Loss.}
+  \end{subfigure}\hfill
+  \begin{subfigure}{0.49\linewidth}
+    \includegraphics[width=\linewidth]{figures/bootstrap_ci_nb03.png}
+    \caption{Gain over the current-state model, 95\% interval.}
+  \end{subfigure}
+  \caption{Only the within-round changes give an interval fully above zero.}
+  \label{fig:advanced}
+\end{figure}
+
+\textbf{What we learn.}
+\begin{itemize}
+  \item \textbf{All models beat the baseline.} Every LightGBM variant and the blend are about 0.012 below Logistic Regression (0.457).
+  \item \textbf{The blend has the best score} (0.44469), but its interval contains zero. We do \emph{not} claim that it is better than LightGBM alone.
+  \item \textbf{The within-round changes give the only reliable gain:} smaller ($+0.00049$), but the whole interval is above zero. It is also the best calibrated model. We tested several models on the same validation set, so this result should still be confirmed on the test set.
+  \item \textbf{The match score does not help} ($+0.00020$, interval around zero).
+  \item \textbf{The GRU alone is worse than LightGBM} (0.44775 vs 0.44560), even with the score.
+\end{itemize}
+
+\subsection{Where does the GRU fail?}
+
+\begin{figure}[!ht]
+  \centering
+  \begin{subfigure}{0.58\linewidth}
+    \includegraphics[width=\linewidth]{figures/gru_vs_static_segments_nb03.png}
+    \caption{GRU minus LightGBM Log-Loss in ten situations (negative = GRU is worse).}
+    \label{fig:segments}
+  \end{subfigure}\hfill
+  \begin{subfigure}{0.38\linewidth}
+    \includegraphics[width=\linewidth]{figures/reliability_ece10_nb03.png}
+    \caption{Reliability diagram on validation.}
+    \label{fig:reliability}
+  \end{subfigure}
+  \caption{Where the GRU loses (left) and how well the probabilities are calibrated (right).}
+\end{figure}
+
+We expected the GRU to help late in the round, when there is more history. It does not: it is worse than LightGBM in \textbf{all ten} situations (Figure~\ref{fig:segments}), from $-0.0012$ (unequal players alive) to $-0.0031$ (75--100 seconds). Possible reasons: only 7 epochs, a 5-second grid that misses fast events, and the fact that LightGBM already receives the important information as features. The blend can still be better than both models, because the errors of the two families are partly different.
+
+\subsection{Calibration}
+
+All models are well calibrated (Figure~\ref{fig:reliability}; ECE between 0.009 and 0.014, Table~\ref{tab:advanced}): when they say 70\%, CT wins about 70\% of the time. But \textbf{the best Log-Loss is not the best calibration}: the blend is 1st on Log-Loss and 5th on ECE, and the two GRUs are the worst calibrated. We report both metrics and do not choose a model on ECE alone, because ECE depends on the number of bins.
+
+\section{Comparison with the state of the art}
+
+On Mirage, CS2RB reports a test Log-Loss of 0.4488 for XGBoost, 0.4498 for an MLP and 0.4486 for a Set Transformer~\cite{cs2rb}. Our LightGBM (0.4456) and blend (0.4447) are slightly lower, but we do \textbf{not} claim to beat them: our scores are on validation, theirs on test (with a four-seed mean), and our validation matches seem easier (Logistic Regression is better on validation than on training). A fair comparison needs the test set.
+
+\section{Critical analysis and next steps}
+
+\textbf{Pipeline v0.2.} The pipeline now includes grouped hyperparameter search, feature engineering, a sequence model, an ensemble, bootstrap intervals and ECE. Our main finding is honest but modest: a stronger algorithm gives a clear gain (0.011), new information gives a small one (0.0005), and the neural network alone does not help.
+
+\textbf{Limits.} (1) The tuning grid is small and its best value is at the edge. (2) Several models are compared on the same validation set, so the intervals are optimistic. (3) The GRU is trained briefly and only on the 28 aggregates, not on player positions. (4) One map only.
+
+\textbf{Next steps for Week 4 (by priority).}
+\begin{enumerate}
+  \item Evaluate the selected models \emph{once} on the frozen test set, to compare fairly with CS2RB.
+  \item Explain the predictions with SHAP and study the confident errors.
+  \item Extend the LightGBM grid towards smaller trees.
+  \item Try post-hoc calibration (Platt or isotonic) on the blend.
+\end{enumerate}
+
+\begin{thebibliography}{9}
+\small
+\bibitem{cs2rb} W.~Bishop. \emph{CS2RB: Aggregate and Individual-Player Models for Round-Win Prediction in Counter-Strike 2}, v1.0, 2026. Dataset: \url{https://doi.org/10.5281/zenodo.22970589}. Code: \url{https://github.com/williambishop-research/cs2rb}.
+\bibitem{lightgbm} G.~Ke et al. LightGBM: A Highly Efficient Gradient Boosting Decision Tree. \emph{Advances in Neural Information Processing Systems} 30, 2017.
+\bibitem{gru} K.~Cho et al. Learning Phrase Representations using RNN Encoder--Decoder for Statistical Machine Translation. \emph{EMNLP}, 2014.
+\bibitem{chung} J.~Chung, C.~Gulcehre, K.~Cho and Y.~Bengio. Empirical Evaluation of Gated Recurrent Neural Networks on Sequence Modeling. \emph{arXiv:1412.3555}, 2014.
+\bibitem{bootstrap} B.~Efron and R.~J. Tibshirani. \emph{An Introduction to the Bootstrap}. Chapman \& Hall, 1993.
+\end{thebibliography}
+
+\end{document}

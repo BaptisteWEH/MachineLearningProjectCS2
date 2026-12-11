@@ -11,7 +11,7 @@
 * **Author:** Timothée Soulez Barselo
 * **Tool:** Gemini
 * **Date:** 2026-11-20
-* **Stage / Scope:** Week 1 Project Specification (`report/Week1_Specification.tex`)
+* **Stage / Scope:** Week 1 Project Specification (`report/Week1_Report/Week1_Specification.tex`)
 
 ### 1. Initial Prompt (Broad / Exploratory)
 > Provided the CS2RB GitHub repository, `CS2RB.pdf`, the team roadmap, and the course guidelines (`Project-Guidelines-ML-2026.pdf`, `PROJECT BRIEF GOVERNANCE POLICY.pdf`), and asked for help completing Step 3 (Week 1 scoping in English).
@@ -57,7 +57,7 @@ When the LLM initially generated a complete one-shot draft, I explicitly rejecte
 * **Author:** Timothée Soulez Barselo
 * **Tool:** Antigravity Agent
 * **Date:** 2026-11-20
-* **Stage / Scope:** Week 1 Deliverable Assembly & Repo Audit (`report/Week1_Specification.tex`, `requirements.txt`, `ai_governance/`)
+* **Stage / Scope:** Week 1 Deliverable Assembly & Repo Audit (`report/Week1_Report/Week1_Specification.tex`, `requirements.txt`, `ai_governance/`)
 
 ### 1. Exact Constrained Prompt
 > You are assisting an engineering student team (3 members, Data & AI major) on our Week 1 deliverable for the ML-2026 project.
@@ -65,13 +65,13 @@ When the LLM initially generated a complete one-shot draft, I explicitly rejecte
 > **1. Context Inspection (Read First):** Before writing or modifying any file, read all reference documents in this workspace (`LAB4.pdf`, `Project-Guidelines-ML-2026.pdf`, `PROJECT BRIEF GOVERNANCE POLICY.pdf`, `converted-document-3.pdf`, `CS2RB.pdf`, `EDA.ipynb`, and existing markdown drafts).
 >
 > **2. Deliverables to Generate / Update:**
-> - Week 1 Project Specification (`report/Week1_Specification.tex` + compiled PDF if LaTeX is installed, otherwise clean Markdown + `.tex` source): strictly 100% English, 2–3 pages max, exact 10 sections from `LAB4.pdf`, concise 4–5 line CS2 rules primer, explicit research question, measurable objectives (beating baselines, CS2RB SOTA ~0.44–0.46, Brier/ECE calibration, SHAP "Coach Mode"), verified CS2RB v1.0 volumetry (4,768,984 live states, 273,053 rounds, 12,742 recordings, 5,725 matches, 7 maps, DOI `10.5281/zenodo.22970589`, CC BY 4.0), verified EDA findings (`ct_buy`/`t_buy` `-1` sentinel = 0.63% matching `ct_equip`/`t_equip` NaNs), explicit rejection of external Elo/economy merging, concrete limitations, Logistic Regression + Random Forest baselines treating `ct_buy`/`t_buy` as categorical (`-1` = unknown), Log-Loss clipped to $[10^{-6}, 1-10^{-6}]$ + Brier/ROC-AUC, strict anti-leakage protocol (no random row splits or `win_reason`, CS2RB chronological 70/15/15 + `GroupKFold` by `match_id`, `Pipeline` fitted on train folds only), and 3-module work plan.
+> - Week 1 Project Specification (`report/Week1_Report/Week1_Specification.tex` + compiled PDF if LaTeX is installed, otherwise clean Markdown + `.tex` source): strictly 100% English, 2–3 pages max, exact 10 sections from `LAB4.pdf`, concise 4–5 line CS2 rules primer, explicit research question, measurable objectives (beating baselines, CS2RB SOTA ~0.44–0.46, Brier/ECE calibration, SHAP "Coach Mode"), verified CS2RB v1.0 volumetry (4,768,984 live states, 273,053 rounds, 12,742 recordings, 5,725 matches, 7 maps, DOI `10.5281/zenodo.22970589`, CC BY 4.0), verified EDA findings (`ct_buy`/`t_buy` `-1` sentinel = 0.63% matching `ct_equip`/`t_equip` NaNs), explicit rejection of external Elo/economy merging, concrete limitations, Logistic Regression + Random Forest baselines treating `ct_buy`/`t_buy` as categorical (`-1` = unknown), Log-Loss clipped to $[10^{-6}, 1-10^{-6}]$ + Brier/ROC-AUC, strict anti-leakage protocol (no random row splits or `win_reason`, CS2RB chronological 70/15/15 + `GroupKFold` by `match_id`, `Pipeline` fitted on train folds only), and 3-module work plan.
 > - Repository Structure & Governance Verification: match exact required hierarchy (`requirements.txt`, `notebooks/` or `src/`, `report/`, `ai_governance/CONTRIBUTIONS.md`, `PROMPT_LOG.md`, `AI_AUDIT.md`) without overwriting teammate work (`EDA.ipynb`, git history), and ensure `AI_AUDIT.md` includes the two verified EDA entries.
 >
 > **3. Strict Guardrails:** Zero fabrication (every count/percentage/metric verified directly against `CS2RB.pdf` and `EDA.ipynb`, no model training in Week 1); no generic boilerplate; relative paths only; end with a Verification Checklist.
 
 ### 2. Outcome & Verification
-* Generated [report/Week1_Specification.tex](../report/Week1_Specification.tex) and [report/Week1_Specification.md](../report/Week1_Specification.md) covering all 10 `LAB4.pdf` sections in English, verified for LaTeX syntax (balanced braces, escaped `%`/`_`) and zero absolute paths.
+* Generated [report/Week1_Report/Week1_Specification.tex](../report/Week1_Report/Week1_Specification.tex) and [report/Week1_Report/Week1_Specification.md](../report/Week1_Report/Week1_Specification.md) covering all 10 `LAB4.pdf` sections in English, verified for LaTeX syntax (balanced braces, escaped `%`/`_`) and zero absolute paths.
 * Cross-checked all dataset counts against `data/dataset_manifest.json` and `CS2RB.pdf`, and all Mirage EDA numbers against `EDA.ipynb` Cell 34 outputs.
 * Aligned the GitHub repository structure (`requirements.txt`, `notebooks/01_ingestion_eda.ipynb`, `report/`, `ai_governance/`) with the mandatory Moodle archive hierarchy.
 
@@ -82,7 +82,7 @@ When the LLM initially generated a complete one-shot draft, I explicitly rejecte
 * **Author:** Baptiste Wehry
 * **Tool:** Claude Code (VS Code extension)
 * **Date:** 2026-12-09
-* **Stage / Scope:** Week 2 — `notebooks/02_features_baseline.ipynb` (my module, M2), written with Claude → `ai_governance/AI_AUDIT.md` Entry #3
+* **Stage / Scope:** Week 2 — `notebooks/02_features_baseline.ipynb` (my module, M2), written with Claude → `ai_governance/AI_AUDIT.md` Entry #3; follow-ups: Week 2 report (§5) and Week 3 report (§6)
 
 ### 1. Initial Prompts (summarised — exploratory, comprehension-oriented)
 
@@ -143,6 +143,29 @@ Same session, same tool. I reused the verified results above to draft the Week 2
 * An independent verification agent found no numeric error. It flagged 13 issues, including: likely over 3 pages; two data-quality claims resting on unexecuted notebook cells; an over-confident "best baseline" claim without confidence intervals; underfitting, correlations and outliers not discussed; and a wrong title for the CS2RB reference.
 * All flagged issues were fixed before compiling. The final page count and rendering are checked on Overleaf.
 
+### 6. Follow-up Interaction — Constrained Drafting of the Week 3 LaTeX Report
+
+Same tool (Claude Code, VS Code extension), 2026-12-11. I used it to draft the Week 3 deliverable (`report/Week3_Report/Week3_Report.tex` + `.pdf`), from the M3 results of `notebooks/03_advanced_models.ipynb`.
+
+**Prompt (translated from French and rephrased for clarity; course PDFs `LAB5-FullProject.pdf` and `Project-Guidelines-ML-2026.pdf` attached):**
+
+> These are the official course instructions. Write our Week 3 report (Model Development and Experiments) in LaTeX, in the same format, tone and length as the Week 2 report. Before writing, read our final report and notebook 03, and check that every Week 3 requirement of the brief is covered (limits of v0.1, advanced models, learning/testing plan, ensemble, out-of-course algorithm justified by a paper, comparison with the baseline, critical analysis). Every number must come from the executed notebook. Then compile it to PDF.
+
+**Constraints carried over from the Week 2 prompt and applied:** validation results only (the frozen test set is never quoted for the new models); no invented results; figures taken from our executed notebooks; clear and not overloaded.
+
+**What the AI did, and what I checked:**
+
+| Step | Check / decision |
+|---|---|
+| Mapped the 8 points of Guidelines "Step 3" and the Week 3 criteria of LAB5 to six report sections | Checked against both PDFs |
+| Took every number from the saved outputs of notebook 03 (cells 16, 20, 24, 28, 32, 35, 38, 41) | All values match the notebook and the final report |
+| Raised a point that was not in the final report: the GridSearchCV optimum (15 leaves) lies on the **edge** of the grid, and CV Log-Loss rises with tree size (0.4616 → 0.4678 → 0.4791) | Kept as a limitation and a Week 4 action (extend the grid) |
+| Kept SHAP, error analysis and the test-set evaluation out of the report | My decision: these are Week 4 work |
+| Self-corrected two unverified statements before delivery: "GRUs have fewer parameters than LSTMs" (not what Chung et al. claim) and "about 10–20 snapshots per round" (a guess) | Replaced by "as well as LSTMs, with a simpler design" and by the measured average (558,888 / 33,465 ≈ 17 snapshots per round) |
+| Compiled with Tectonic 0.17.0, fixed an overfull table and merged two figures to keep 4 pages; checked every page visually | I reviewed and validated the final PDF |
+
+**Repository and governance edits in the same session:** at my request, the same tool also reorganised `report/` (one folder per week, final PDF at `report/Report_Group_DIA3.pdf` as required by the Moodle structure, oral-defence slides added), reconciled the `round_num` ablation status across `AI_AUDIT.md`, `PROMPT_LOG.md` and the final report after checking the executed notebook in git history (`792b85f`, cell 19), rephrased the prompts of Entry #5 (labelled as rephrased), clarified the AI provenance of Audit Entry #4, and updated `CONTRIBUTIONS.md` and `README.md`. I requested and reviewed each change.
+
 ---
 
 ## Prompt Log Entry #5 — Alexandre: Shared feature contract, leakage controls and `round_num` ablation
@@ -152,15 +175,17 @@ Same session, same tool. I reused the verified results above to draft the Week 2
 **Module:** Notebook 03 (`03_spatiotemporal_sequences`) and notebook 04 (`04_final_analysis`)  
 **Task:** Review and correct AI-assisted modeling notebooks after teammate feedback about duplicated feature definitions and comparability with the CS2RB paper.
 
-### Traceable user prompts (verbatim excerpts from the accessible conversation)
+### Traceable user prompts (translated from French and rephrased for clarity)
 
-> « Voici le drive et tout avec les notebook alors il y a beaucoup de versions prenez celle qui correspond stp enfin jsp lequel, mais bon il faut que je règle ces problèmes »
+The three instructions below come from the accessible conversation. They were short, informal messages in French; they are given here in a clearer English form, with the same content and order.
 
-> « ok c'est bon j'ai ajouté tu peux vérifier et updater vers le modifs »
+> **1. Identify the right version and fix the review findings.** "Here is our shared Drive with all the notebooks. There are several versions of each one: identify which version is the current one, then help me fix the problems raised in the team review (duplicated feature definitions, comparability with the CS2RB paper)."
 
-> « ok j'ai execute vérifiez que j'ai fait ce que timothée à dit maintenant ai prompt right »
+> **2. Check my changes.** "I have added the files you asked for. Check them and update the notebooks to match these changes."
 
-The earlier project-development chat is no longer accessible. These are **the actual available user instructions**, not a fabricated reconstruction of an unavailable full prompt. The schema restrictions below describe the **requirements used and verified during the subsequent review**, rather than claiming they all appeared in the original wording.
+> **3. Verify against the reviewer's request.** "I have executed the updated notebooks. Check that what I did matches what Timothée asked for, and help me write this interaction up properly for the prompt log."
+
+The earlier project-development chat is no longer accessible. These are **the actual available user instructions**, rephrased but not extended: no constraint was added to them. The schema restrictions below describe the **requirements used and verified during the subsequent review**, rather than claiming they all appeared in the original wording.
 
 ### Specification and guardrails applied during the review
 
@@ -198,7 +223,7 @@ ChatGPT reviewed the historical notebook versions in the shared Drive, proposed 
 
 This entry demonstrates a constrained **review iteration**, not the exact original wording of a now-unavailable development prompt. The original source of every manually duplicated line has not been independently established. Some locally constructed player subsets remain in the notebooks; these are not claimed to be fully centralized. A fresh end-to-end rerun from a clean environment and/or a new, truly independent test is distinct from merely inspecting saved output.
 
-**References:** `src/data.py`; historically executed Drive copies (`03_spatiotemporal_sequences_contract_ready.ipynb` and `04_final_analysis_contract_ready.ipynb`); current repository files `notebooks/03_advanced_models.ipynb` and `notebooks/04_final_analysis_contract_ready.ipynb`.
+**References:** `src/data.py`; historically executed Drive copies (`03_spatiotemporal_sequences_contract_ready.ipynb` and `04_final_analysis_contract_ready.ipynb`), the Notebook 03 copy also committed in `792b85f` (ablation in cell 19; removed in `809f501`, recoverable from git history); current repository files `notebooks/03_advanced_models.ipynb` and `notebooks/04_final_analysis_contract_ready.ipynb`.
 
 ---
 
@@ -243,4 +268,4 @@ This entry demonstrates a constrained **review iteration**, not the exact origin
 
 ---
 
-**Completion check (9 December 2026):** All six entries contain material (six documented interactions, within the 4–6 target), and each student has at least one entry: Timothée (#1, #2, #3, #6), Baptiste (#4) and Alexandre (#5). Entries #4 and #5 distinguish original prompts from summaries. Entry #5 also distinguishes historical executed copies from active GitHub notebooks, and does not claim complete feature-list centralization or unperformed ablation/bootstrap work.
+**Completion check (9 December 2026):** All six entries contain material (six documented interactions, within the 4–6 target), and each student has at least one entry: Timothée (#1, #2, #3, #6), Baptiste (#4) and Alexandre (#5). Entries #4 and #5 state whether each prompt is verbatim, summarised or rephrased, and do not invent unrecoverable messages. Entry #4 also discloses the AI-assisted drafting of the Week 2 and Week 3 reports (§5, §6). Entry #5 also distinguishes historical executed copies from active GitHub notebooks, and does not claim complete feature-list centralization or unperformed ablation/bootstrap work.

@@ -35,7 +35,7 @@
 {\Large\bfseries Live Round-Win Probability in Counter-Strike 2}\\[2pt]
 {\large Models, calibration and explainability on the CS2RB dataset}\\[6pt]
 Alexandre Flavigny \quad Timoth\'ee Soulez Barselo \quad Baptiste Wehry\\[2pt]
-ESILV A4 --- Data \& AI Major --- Machine Learning Project 2026 (Group XX)\\[2pt]
+ESILV A4 --- Data \& AI Major (DIA3) --- Machine Learning Project 2026\\[2pt]
 Repository: \url{https://github.com/BaptisteWEH/MachineLearningProjectCS2}
 \end{center}
 
@@ -400,7 +400,23 @@ The most confident errors are informative in the same way: a snapshot with a ful
 
 \appendix
 
-\section{Reproducing the results}
+\section{Team, module ownership and reproduction}
+
+\begin{table}[!ht]
+\centering
+\small
+\caption{Team members and module ownership. Each student owns one module end to end and can defend every line of it; the governance logs attribute the prompts and the audited flaws per student.}
+\begin{tabular}{>{\raggedright\arraybackslash}p{3.9cm}>{\raggedright\arraybackslash}p{1.3cm}>{\raggedright\arraybackslash}p{8.9cm}}
+\toprule
+Student & Module & Responsibility \\
+\midrule
+Timoth\'ee Soulez Barselo & M1 & Data ingestion and anti-leakage: seven-map EDA, column contract in \code{src/data.py}, split and coverage verification, grouped folds. \\
+Baptiste Wehry & M2 & Preprocessing and tabular baselines: training-only pipeline, constant / Logistic Regression / Random Forest, full-training correction. \\
+Alexandre Flavigny & M3 & Advanced models and explainability: round-history features, LightGBM tuning, GRU, blend, tactical branch and SHAP. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 
 \begin{table}[!ht]
 \centering

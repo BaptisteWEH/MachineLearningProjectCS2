@@ -32,8 +32,8 @@ MachineLearningProjectCS2/
 │   ├── 03_advanced_models.ipynb
 │   └── 04_final_analysis_contract_ready.ipynb
 ├── report/
-│   ├── Report_Group_XX.tex        # final report (source)
-│   ├── Report_Group_XX.pdf        # final report (compiled, 11 pages)
+│   ├── Report_Group_DIA3.tex      # final report (source)
+│   ├── Report_Group_DIA3.pdf      # final report (compiled, 12 pages)
 │   ├── figures/                   # figures of the final report
 │   ├── Week1_Specification.md / .tex / .pdf
 │   └── Week2_Report/              # .tex + .pdf + figures
@@ -152,7 +152,7 @@ The original tactical test-run evidence is retained in the team's shared materia
 - Snapshot observations are correlated within rounds and matches; uncertainty analyses should resample at match level rather than treating every snapshot as independent.
 - Approximate bombsite proximity ignores walls, visibility, utility usage and true tactical site control. A predicted near-term bomb plant is not a direct site-take label.
 - PyTorch is now pinned to the build reported by the successful Notebook 03 Colab run. What is still missing is a clean-environment (CPU-only) end-to-end re-installation check, and an explicit CPU/GPU installation policy for readers without an NVIDIA GPU. Five Notebook 01 verification code cells (the `src/data.py` contract, split, coverage, grouped-fold and sentinel checks) still have no saved outputs in the committed notebook; their results are documented in the governance log instead.
-- **Before submission:** replace `XX` with the actual group number in `report/Report_Group_XX.{tex,pdf}` (the file name is also the name required for the Moodle archive), and recompile if the sources are edited. The three PDFs in `report/` were compiled with Tectonic (TeX Live bundle, XeTeX engine) and are stored in the repository, so the sources can be checked without any local installation.
+- **Submission naming:** the team has no group number, so the identifier used everywhere is the major `DIA3` (`Report_Group_DIA3.pdf`, Moodle archive `Group_DIA3_DS_Project.zip`). The three PDFs in `report/` were compiled with Tectonic (TeX Live bundle, XeTeX engine) and are stored in the repository, so the sources can be checked without any local installation; recompile with `tectonic -X compile report/Report_Group_DIA3.tex` after any edit.
 
 ## Team and responsible AI usage
 

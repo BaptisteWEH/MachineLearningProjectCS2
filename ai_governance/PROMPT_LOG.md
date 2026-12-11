@@ -166,23 +166,24 @@ The earlier project-development chat is no longer accessible. These are **the ac
 
 - **Data schema:** Shared `src/data.py` exposes `TEAM_FEATURES` (28 team aggregates), `PLAYER_FEATURES` (100 player-slot columns), `FEATURE_COLUMNS` (128 total), and `CONTEXT_COLUMNS = ['round_num']`. The supervised label is `label_ct`.
 - **Availability at inference time:** Do not use identifiers such as `demo_id`, `match_id`, `tick`, or `fe_tick` as predictors. Exclude the outcome label and post-round `win_reason`. The round number is known at prediction time, but its predictive value must be tested rather than assumed.
-- **Feature consistency:** Replace manually duplicated lists of team features in notebooks 03 and 04 with `list(cs2data.TEAM_FEATURES)` and obtain context fields through `cs2data.CONTEXT_COLUMNS`.
+- **Feature consistency (historical requested fix):** Replace manually duplicated lists in the historical notebooks 03 and 04 with `list(cs2data.TEAM_FEATURES)` and obtain context fields through `cs2data.CONTEXT_COLUMNS`. This describes the requested correction for the historical Drive copies, **not the exact implementation of every current GitHub notebook**.
 - **Leakage prevention:** Retain the supplied match-disjoint training, validation and test partitions; never tune on the final test partition. Treat matches, not snapshots, as the independent unit for grouped evaluation.
 - **Statistical comparison:** On the **same training and validation rows**, use the same model-generation function, hyperparameters and feature preparation, varying only the inclusion of `round_num`. Report log-loss (primary), Brier score and ROC-AUC. Do not equate small differences with established statistical significance.
 - **Reproducibility:** Retain the feature contract, the existing notebook setup, deterministic settings and a disabled final-test flag until model selection is frozen.
 
 ### AI-produced assistance and human review
 
-ChatGPT reviewed the versions in the shared Drive, proposed central feature imports, and provided updated notebook copies. Alexandre uploaded the shared `src/data.py` contract and executed the updated notebooks in Colab. The resulting saved notebook outputs were reviewed on 9 December 2026.
+ChatGPT reviewed the historical notebook versions in the shared Drive, proposed central feature imports, and provided separately named corrected copies. Alexandre uploaded the shared `src/data.py` contract and executed those copies in Colab; their saved outputs were reviewed on 9 December 2026. **Current repository status differs:** `notebooks/04_final_analysis_contract_ready.ipynb` imports the centralized feature list, while `notebooks/03_advanced_models.ipynb` declares the same 28 names locally and conditionally checks them against `src/data.py`. Centralization is therefore not claimed as complete for current Notebook 03.
 
 ### Verifiable evidence
 
 | Check | Evidence in executed notebook | Result |
 |---|---|---|
-| Shared contract available | Notebook 03 setup downloads `src/data.py`; notebook 04 also uses the central import | Completed |
+| Historical corrected copies | Earlier Notebook 03 and 04 copies used the shared contract and produced saved outputs | Verified for those Drive copies; not identical to current GitHub files |
+| Current repository files | Notebook 03 has a local feature list with a conditional equality assertion; Notebook 04 imports the shared list | Partially centralized, with consistency check |
 | Dataset partitions | Notebook 03 reports 558,888 training and 120,535 validation snapshots; 120,289 test snapshots reserved | Confirmed in saved output |
-| Feature ablation | Notebook 03, *Validation ablation — impact of `round_num`* | See below |
-| Final test | Notebook 03 `RUN_FINAL_TEST = False` | `Final test not run` |
+| Feature ablation | Historical spatiotemporal Notebook 03, *Validation ablation — impact of `round_num`* | Available only for historical experiment, not rerun in current `03_advanced_models.ipynb` |
+| Final test (historical copy) | Earlier Notebook 03 `RUN_FINAL_TEST = False` | `Final test not run` in that run; current `03_advanced_models.ipynb` also excludes test rows |
 
 **Mirage validation ablation (same model and data, one feature changed):**
 
@@ -191,13 +192,13 @@ ChatGPT reviewed the versions in the shared Drive, proposed central feature impo
 | Without `round_num` | 0.44498 | 0.15012 | 0.86117 |
 | With `round_num` | 0.44539 | 0.15029 | 0.86085 |
 
-**Interpretation:** Adding `round_num` did not improve any reported metric in this specific validation run. The observed log-loss difference (with minus without) is +0.000414, small enough that we should not claim a robust general effect without additional uncertainty analysis. A paper-comparable baseline without that feature should be reported separately from any expanded-feature experiment.
+**Interpretation:** Adding `round_num` did not improve any reported metric in **this historical validation run**. The observed log-loss difference (with minus without) is +0.000414. No dedicated bootstrap confidence interval was obtained for this ablation, so a robust or significant effect is **not** claimed. The feature was **not globally removed** from the later models, and this result is not to be presented as a fresh experiment in the final Notebook 03.
 
 ### Limitations and follow-up
 
 This entry demonstrates a constrained **review iteration**, not the exact original wording of a now-unavailable development prompt. The original source of every manually duplicated line has not been independently established. Some locally constructed player subsets remain in the notebooks; these are not claimed to be fully centralized. A fresh end-to-end rerun from a clean environment and/or a new, truly independent test is distinct from merely inspecting saved output.
 
-**References:** `src/data.py`; executed `notebooks/03_spatiotemporal_sequences_contract_ready.ipynb`; executed `notebooks/04_final_analysis_contract_ready.ipynb`.
+**References:** `src/data.py`; historically executed Drive copies (`03_spatiotemporal_sequences_contract_ready.ipynb` and `04_final_analysis_contract_ready.ipynb`); current repository files `notebooks/03_advanced_models.ipynb` and `notebooks/04_final_analysis_contract_ready.ipynb`.
 
 ---
 
@@ -240,7 +241,6 @@ This entry demonstrates a constrained **review iteration**, not the exact origin
 - Push done: `origin/main = 869f891`, clean working tree.
 - Flagged to the team: notebook 02 duplicates the feature list and split check inline → should import `src.data` instead (single source of truth).
 
-
 ---
 
-**Completion check (9 December 2026):** All six entries contain material (six documented interactions, within the 4–6 target), and each student has at least one entry: Timothée (#1, #2, #3, #6), Baptiste (#4) and Alexandre (#5). Entries #4 and #5 clearly separate verbatim prompts from summaries and do not invent unrecoverable messages.
+**Completion check (9 December 2026):** All six entries contain material (six documented interactions, within the 4–6 target), and each student has at least one entry: Timothée (#1, #2, #3, #6), Baptiste (#4) and Alexandre (#5). Entries #4 and #5 distinguish original prompts from summaries. Entry #5 also distinguishes historical executed copies from active GitHub notebooks, and does not claim complete feature-list centralization or unperformed ablation/bootstrap work.

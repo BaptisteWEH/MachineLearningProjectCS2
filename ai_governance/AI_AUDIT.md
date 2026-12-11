@@ -226,7 +226,7 @@ Model-design details were copied into independent notebook cells instead of impo
 
 ### 3. Correction applied
 
-The updated notebooks use the shared module:
+The historical corrected notebook copies were updated to use the shared module:
 
 ```python
 from src import data as cs2data
@@ -242,14 +242,14 @@ BASE = list(dict.fromkeys(
 ))
 ```
 
-The notebook setup was also modified to retrieve the shared `src/data.py` module when the project is not already mounted. The original notebook versions were preserved, and separately named corrected copies were placed on Drive.
+The notebook setup in those historical corrected copies was also modified to retrieve the shared `src/data.py` module when the project was not already mounted. The original notebook versions were preserved, and separately named corrected copies were placed on Drive. **This historical correction should not be confused with the current repository notebooks:** `notebooks/04_final_analysis_contract_ready.ipynb` imports `TEAM_FEATURES` directly, whereas `notebooks/03_advanced_models.ipynb` still declares a local 28-feature list and checks equality against the central contract when `src/data.py` is available. That is an implemented consistency check, **not** complete elimination of duplicated lists.
 
 ### 4. Verification and evidence
 
 - The shared module actually contains **28** `TEAM_FEATURES`, **100** player columns, **128** base feature columns, and `CONTEXT_COLUMNS = ['round_num']`.
 - Notebook 03's saved execution output shows **558,888** training snapshots, **120,535** validation snapshots, and **120,289** reserved test snapshots.
 - Notebook 03's final-test gate prints **“Final test not run.”**
-- Both corrected notebooks have executed cells and resulting model outputs. No Python error outputs were found in the reviewed execution results.
+- Both historical corrected notebook copies on Drive have saved execution outputs; their names do not identify two files currently committed to this GitHub repository. The active Notebook 03 uses a checked local list, while the active Notebook 04 imports the centralized list.
 - An additional validation-only ablation uses the same model/settings and changes only `round_num`:
 
 | Validation metric | Without `round_num` | With `round_num` |
@@ -265,9 +265,9 @@ The comparison suggests no benefit from `round_num` on this Mirage validation ru
 1. Some player subsets and task-specific engineered features are still constructed locally. The correction centralizes the **shared team/context contract**, not every downstream engineered variable.
 2. A notebook's saved output is evidence of execution, but does not replace a documented clean-environment reproduction of all dependencies and paths.
 3. The provenance of the specific duplicated code as an **AI** error needs confirmation from the student who used the assistant. If that cannot be confirmed, retain this as a code-review finding and use a different demonstrably AI-generated flaw for the individual AI-audit requirement.
-4. Include a feature-schema assertion or automated consistency check when the notebooks are integrated into the final repository.
+4. The current Notebook 03 includes a conditional feature-schema consistency assertion; Notebook 04 imports the schema. A complete central-import refactor of Notebook 03 is **not claimed** here.
 
-**Before/after artifacts:** Original `03_spatiotemporal_sequences.ipynb` and `04_final_analysis.ipynb`; corrected `03_spatiotemporal_sequences_contract_ready.ipynb` and `04_final_analysis_contract_ready.ipynb`; `src/data.py`.
+**Before/after artifacts (historical Drive versions):** `03_spatiotemporal_sequences.ipynb`, `04_final_analysis.ipynb`, and the separately named `_contract_ready` copies. **Current repository files:** `notebooks/03_advanced_models.ipynb`, `notebooks/04_final_analysis_contract_ready.ipynb`, `src/data.py`.
 
 ---
 
@@ -296,8 +296,8 @@ The AI-generated modeling notebooks included `round_num` in the model feature se
 ### 4. Verification & Impact
 
 * `check_column_contract(ALL_STATE_COLUMNS)` passes: `{'team_features': 28, 'player_features': 100, 'context': 1, 'excluded': 7, 'total': 136}`; context and excluded sets are disjoint.
-* **Comparability caveat (documented for the report):** CS2RB's reference scores (test Log-Loss 0.445–0.461) use only the 28 team aggregates, without `round_num`. Our scores will be reported both ways (with/without match context) via an ablation `BASE ± round_num` on validation with match-level bootstrap CI (same protocol as notebook 03 cell 20) — TODO before the final report.
-* Known residual risk: overtime rounds (`round_num` > 24) are rare in training → check the ablation slice `round_num <= 24` vs `> 24`.
+* **Comparability caveat / evidence status:** The original CS2RB paper's 28 aggregate predictors do not include `round_num`. A **historical, separately executed validation ablation** in the earlier spatiotemporal notebook compared one fixed model with and without this feature: Log-Loss **0.44498 without** versus **0.44539 with**; Brier **0.15012 versus 0.15029**; ROC-AUC **0.86117 versus 0.86085**. These results are **not a new experiment in the currently committed `notebooks/03_advanced_models.ipynb`**, and no dedicated match-bootstrap confidence interval for that ablation is available. Consequently, no statistical-significance claim about `round_num` is made.
+* **Final-model status:** Reclassifying `round_num` as an allowed *context feature* fixed the schema contradiction; the audit does **not** require removing it globally or changing already reported test scores. The current Notebook 03 uses the derived `round_idx` in all four compared LightGBM variants; Notebook 04 uses `round_num` for its tactical task. These are distinct modeling configurations. The effects on rare overtime rounds (`round_num` > 24) were **not separately quantified**; this is a limitation, not a completed verification or pending requirement for the submitted results.
 
 
 ---

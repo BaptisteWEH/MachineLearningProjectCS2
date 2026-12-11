@@ -20,7 +20,7 @@ python verify_submission.py --environment --data
 
 A compatible CUDA 13 NVIDIA environment is required for GPU acceleration. The CPU/GPU numerical results may differ. Fixed seeds do not guarantee bitwise determinism across hardware.
 
-### Proposed CPU profile (not yet verified)
+### CPU profile (verified on Windows)
 
 Use a disposable local clone/copy of the repository, not the canonical submission. Copy `requirements-cpu.txt` over `requirements.txt` **in that disposable copy only**: Notebooks 01–03 explicitly install the root `requirements.txt`, so installing a CPU wheel first without replacing this local file is insufficient. Verify that a compatible `torch==2.14.1+cpu` wheel exists for your Python and platform. If installation fails, record the error rather than claiming success; choose and document an actually available CPU wheel only after testing it. The original CUDA requirements and saved outputs must stay unchanged.
 
@@ -48,4 +48,25 @@ Capture the actual results, including the Python version, OS, profile, dependenc
 
 Alexandre ran `python verify_submission.py` on Windows with Python 3.12.10. Result: 0 failed checks, with 35/35, 15/15, 21/21 and 14/14 counted code-cell executions and no saved Python errors. The recorded model-training environment uses Python 3.13; Python 3.12.10 was used only for the dependency-free structural check. No models were fitted and no held-out test predictions were produced.
 
-For a CPU installation smoke test, create a fresh virtual environment with Python 3.13 and install `requirements-cpu.txt` without changing the tracked CUDA profile. Run `python verify_submission.py --environment --requirements requirements-cpu.txt` with that environment's Python. This checks package versions/imports and dependency consistency. If the CPU wheel or another pin is unavailable, record the failure. For a full notebook rerun, follow the separate disposable-copy procedure above. Clean installation and full rerun remain unverified until actual successful outputs are recorded.
+For a CPU installation smoke test, create a fresh virtual environment with Python 3.13 and install `requirements-cpu.txt` without changing the tracked CUDA profile. Run `python verify_submission.py --environment --requirements requirements-cpu.txt` with that environment's Python. This checks package versions/imports and dependency consistency. If the CPU wheel or another pin is unavailable, record the failure. For a full notebook rerun, follow the separate disposable-copy procedure above. The CPU installation has now been verified; see the results below. A full notebook rerun remains unverified.
+
+
+## Clean CPU environment verification (11 December 2026)
+
+- Platform: Windows
+- Python: 3.13.17
+- Profile: requirements-cpu.txt
+- All 12 pinned dependencies installed and imported successfully.
+- SHAP 0.47.1 verified.
+- PyTorch 2.14.1+cpu verified.
+- pip check: no broken requirements.
+- PyTorch tensor smoke test: 3.0.
+- Notebook structural checks: 85/85 counted executions.
+- Saved Python errors: 0.
+- Total failed checks: 0.
+
+The CPU environment was successfully installed and verified in a
+fresh virtual environment by Alexandre Flavigny. This verification
+supersedes the installation-status limitation recorded when the final
+scientific report was compiled. No models were retrained, and no new
+held-out test predictions were generated.

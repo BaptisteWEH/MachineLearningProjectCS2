@@ -1,4 +1,4 @@
-# Proposed CPU profile. Verify wheel availability on the target OS/Python first.
+# CPU profile verified on Windows with Python 3.13.17.
 # Same versions as requirements.txt, with CPU PyTorch instead of CUDA 13.
 numpy==2.2.3
 pandas==2.2.3

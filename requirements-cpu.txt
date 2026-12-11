@@ -1,0 +1,15 @@
+# Proposed CPU profile. Verify wheel availability on the target OS/Python first.
+# Same versions as requirements.txt, with CPU PyTorch instead of CUDA 13.
+numpy==2.2.3
+pandas==2.2.3
+pyarrow==19.0.1
+scipy==1.15.2
+matplotlib==3.10.1
+awpy==2.0.2
+scikit-learn==1.6.1
+lightgbm==4.6.0
+xgboost==2.1.4
+shap==0.47.1
+jupyter==1.1.1
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.14.1+cpu

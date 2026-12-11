@@ -43,3 +43,9 @@ At the reviewed commit, saved notebook execution counts were 35/35, 15/15, 21/21
 For full reproduction, run the notebooks in numeric order in the verified environment; save outputs and record any differences in the validation metrics. Notebook 04's archived test table is historical, not a new held-out evaluation. Do not run any final-test gate as part of environment checks.
 
 Capture the actual results, including the Python version, OS, profile, dependency checks and date, in a small text log. A passed import/metadata check is not equivalent to executing the full modeling pipeline. Only describe a clean installation or full rerun as verified once it actually succeeds.
+
+## Local structural verification (11 December 2026)
+
+Alexandre ran `python verify_submission.py` on Windows with Python 3.12.10. Result: 0 failed checks, with 35/35, 15/15, 21/21 and 14/14 counted code-cell executions and no saved Python errors. The recorded model-training environment uses Python 3.13; Python 3.12.10 was used only for the dependency-free structural check. No models were fitted and no held-out test predictions were produced.
+
+For a CPU installation smoke test, create a fresh virtual environment with Python 3.13 and install `requirements-cpu.txt` without changing the tracked CUDA profile. Run `python verify_submission.py --environment --requirements requirements-cpu.txt` with that environment's Python. This checks package versions/imports and dependency consistency. If the CPU wheel or another pin is unavailable, record the failure. For a full notebook rerun, follow the separate disposable-copy procedure above. Clean installation and full rerun remain unverified until actual successful outputs are recorded.

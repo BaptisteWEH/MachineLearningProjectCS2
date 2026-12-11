@@ -41,7 +41,7 @@ Repository: \url{https://github.com/BaptisteWEH/MachineLearningProjectCS2}
 
 \begin{abstract}
 \noindent
-We estimate the probability that the Counter-Terrorist (CT) side wins a Counter-Strike~2 (CS2) round from an observed in-game state, and we explain those probabilities. Using the public CS2RB~v1.0 dataset on the map Mirage, we compare a constant model, Logistic Regression and a Random Forest on 28 team-level aggregates, then add engineered current-state features, round history, a gated recurrent unit (GRU) over observed snapshots, and a fixed LightGBM--GRU blend. Every model is evaluated on the frozen chronological validation partition, with match-level bootstrap intervals, and calibration is measured with a 10-bin expected calibration error (ECE). Boosted trees improve validation Log-Loss from \textbf{0.4571} (Logistic Regression) to \textbf{0.4456}, and the LightGBM--GRU blend reaches \textbf{0.4447}; its advantage over static LightGBM is however only \textbf{0.00091} Log-Loss with a 95\% interval of \textbf{[$-0.00008$, $+0.00183$]} that includes zero, so we do \emph{not} claim an established ensemble gain. All seven fitted models remain well calibrated (ECE $\le 0.014$). We report the failure modes we consider most informative rather than presenting a single leaderboard: the GRU is dominated by static trees in all ten evaluation segments, the best Log-Loss model is not the best calibrated one, and confident errors concentrate where the current state hides the decisive information.
+We estimate the probability that the Counter-Terrorist (CT) side wins a Counter-Strike~2 (CS2) round from an observed in-game state, and we explain those probabilities. Using the public CS2RB~v1.0 dataset on Mirage, we compare a constant model, Logistic Regression and Random Forest on 28 team-level aggregates, then add engineered current-state features, round history, a gated recurrent unit (GRU) and a fixed LightGBM--GRU blend. We use the chronological validation partition, with match-level bootstrap intervals for advanced-model comparisons and a 10-bin expected calibration error (ECE). Boosted trees improve validation Log-Loss from \textbf{0.4571} to \textbf{0.4456}, and the blend reaches \textbf{0.4447}; its gain of \textbf{0.00091} has a 95\% interval of \textbf{[$-0.00008$, $+0.00183$]} that includes zero. The seven advanced models have low validation ECE ($\le 0.014$). The GRU underperforms static trees in all ten evaluated segments, and the best Log-Loss model is not the best calibrated one. Confident errors illustrate the limitations of snapshot-based prediction.
 \end{abstract}
 
 \section{Business scope}
@@ -50,12 +50,13 @@ We estimate the probability that the Counter-Terrorist (CT) side wins a Counter-
 
 \textbf{What we solve.} Given a snapshot of a live round (players alive, health, equipment, bomb state, elapsed time, distances to the bombsites, team spread), estimate $P(\text{CT wins the round} \mid \text{state})$. Our secondary question is tactical rather than purely probabilistic: given the same snapshot, estimate whether the bomb will be planted at a specified site within the next 30 seconds.
 
-\textbf{Why probabilities and not labels.} The downstream uses are a broadcast display, a post-match review tool and a coaching aid. All three consume a number to be compared and thresholded by a human. A classifier that is right 62\% of the time but systematically over-confident is unusable; a model whose 70\% predictions are right about 70\% of the time is usable. Our primary metric is therefore the Log-Loss, a strictly proper scoring rule, complemented by the Brier score, ROC-AUC and a calibration error. Accuracy is deliberately not our headline metric.
+\textbf{Why probabilities and not labels.} The downstream uses are a broadcast display, a post-match review tool and a coaching aid. All three consume a number to be compared and thresholded by a human. A classifier can have good accuracy while being systematically over-confident; a well-calibrated model should be right about 70\% of the time when it predicts 70\%. Our primary metric is therefore the Log-Loss, a strictly proper scoring rule, complemented by the Brier score, ROC-AUC and a calibration error. Accuracy is deliberately not our headline metric.
 
 \textbf{Link to the Data \& AI major.} The project exercises the full applied chain: ingestion of a large tabular/sequential dataset, leakage-safe splitting, model comparison under a controlled protocol, uncertainty quantification by resampling, probability calibration, and post-hoc attribution with Shapley values. It is also an exercise in responsible reporting: several of our own intermediate results were wrong and had to be corrected, and we document them.
 
 \textbf{Out of scope.} This is a historical, offline analysis on recorded professional matches. We do not ingest a live game feed, we do not provide real-time advice to players, and nothing here is a betting tool: a per-snapshot model of a public match is not an edge against a market. There is no user-facing application.
 
+\clearpage
 \section{Problem formalisation and methods}
 
 \subsection{Formalisation}
@@ -66,7 +67,7 @@ Let $\mathcal{D}=\{(x_i,y_i)\}_{i=1}^{n}$ be a set of snapshots, where $x_i \in 
 \end{equation}
 and we report the Brier score $\frac{1}{n}\sum_i (p_\theta(x_i)-y_i)^2$, the ROC-AUC, and a 10-bin ECE.
 
-The structure of the data matters more than the loss. Snapshots are \emph{nested}: many consecutive snapshots belong to one round, and many rounds belong to one match, and all snapshots of a round share the same label. The effective sample size is therefore the number of \emph{matches}, not the number of rows, which is why (i) all splits are made by match, and (ii) every interval we report is obtained by resampling whole matches.
+The structure of the data matters more than the loss. Snapshots are \emph{nested}: many consecutive snapshots belong to one round, and many rounds belong to one match. All snapshots of a round share the same label. The rows are therefore not independent, which is why (i) all splits are made by match, and (ii) confidence intervals for the advanced-model comparisons resample whole matches.
 
 \subsection{Models}
 
@@ -74,15 +75,15 @@ The structure of the data matters more than the loss. Snapshots are \emph{nested
   \item \textbf{Constant probability} --- predicts the training CT-win rate. This is the reference a probability model must beat, not a straw man.
   \item \textbf{Logistic Regression} --- linear in the (standardised, one-hot encoded) features; interpretable and a strong tabular baseline.
   \item \textbf{Random Forest} --- non-parametric, captures interactions, robust to monotone transforms of the inputs.
-  \item \textbf{LightGBM} --- gradient-boosted trees with leaf-wise growth; the strongest family on this kind of tabular data and the algorithm used by the published CS2RB reference benchmark.
-  \item \textbf{Gated recurrent unit (GRU)} --- a sequence model that reads the observed history of a round up to time $t$ and outputs the probability at that time; it encodes ``how the round got here'' rather than the current state alone.
-  \item \textbf{Equal-weight blend} --- the arithmetic mean of the LightGBM and GRU probabilities, a variance-reduction ensemble with no fitted weights.
+  \item \textbf{LightGBM} --- gradient-boosted trees with leaf-wise growth~\cite{lightgbm}; a related boosting algorithm, XGBoost, is used in the published CS2RB benchmark.
+  \item \textbf{Gated recurrent unit (GRU)} --- a sequence model over observed states: $h_t=\operatorname{GRU}(x_t,h_{t-1})$, $p_t=\sigma(Wh_t+b)$. The hidden state summarises the observed history, with no future input.
+  \item \textbf{Equal-weight blend} --- averages probabilities, $p_{\mathrm{blend}}=(p_{\mathrm{LGBM}}+p_{\mathrm{GRU}})/2$, with no fitted weights.
   \item \textbf{SHAP} --- Shapley-value attribution of a fitted tree model's output to its inputs, used for post-hoc explanation, not for prediction.
 \end{itemize}
 
 \subsection{Limitations of the approach}
 
-A snapshot model assumes that the state is informative about the outcome, which is false in the first seconds of a round and true after the plant. The 5-second sampling grid can miss the events that flip a round. A single map limits external validity. SHAP values describe the fitted function, not the game's causal structure: a large contribution from ``alive advantage'' is a statement about the model, not proof that killing players wins rounds. Finally, an equal-weight blend can only be better than its members if their errors are sufficiently uncorrelated, an assumption we test explicitly rather than assume.
+A snapshot model relies on the information available at the current state, which is generally richer after the plant than at the start of a round. The 5-second sampling grid can miss the events that flip a round. A single map limits external validity. SHAP values describe the fitted function, not the game's causal structure: a large contribution from ``alive advantage'' describes the model's use of that feature. A blend may benefit from complementary prediction errors, but an improvement must be checked empirically.
 
 \section{Methodology}
 
@@ -108,7 +109,7 @@ Test & reserved & 338 & --- \\
 \end{tabular}
 \end{table}
 
-\textbf{Feature contract.} A state row has 136 columns, and we make the contract explicit in one shared module (\code{src/data.py}) instead of copying column lists into each notebook:
+\textbf{Feature contract.} A state row has 136 columns, and we make the contract explicit in one shared module (\code{src/data.py}) to define the common schema:
 \begin{itemize}
   \item \textbf{128 model features}: 28 team-level aggregates (players alive per side, team HP and equipment, elapsed time, bomb state and timer, distances to A and B for each side, spread indicators, buy codes, pistol-round flag) and 100 individual-player tokens (10 slots $\times$ 10 fields: side, position, orientation, HP, velocity).
   \item \textbf{1 match-context column}: the current round number, which is known live, bounded, and shared by all matches; keeping it is a documented decision (Section~\ref{sec:audit}).
@@ -133,15 +134,15 @@ The 28 aggregates are what the baseline and reference models use; the 100 player
 
 \subsection{Leakage control and data splitting}
 
-Four rules were enforced mechanically, and each is checked by an assertion in the committed code:
+We used four leakage-control rules, supported by assertions and code review:
 \begin{enumerate}
   \item \textbf{Split by match, chronologically.} We use the dataset's existing 70/15/15 chronological division and \emph{verify} it rather than re-create it, so our numbers stay comparable with the reference scores: no match overlap, full coverage, no empty partition. Random row-level splitting would put snapshots of the same round on both sides of the boundary and inflate every score.
   \item \textbf{Fit preprocessing on the training partition only.} Imputation, scaling and encoding live inside a scikit-learn \code{Pipeline}; validation data is only transformed.
-  \item \textbf{Tune inside the training partition, grouped by match.} Hyperparameters are searched with \code{GridSearchCV(cv=GroupKFold(3))} on \code{match\_id} groups, on a match-complete subsample of at most 180{,}000 snapshots. Fold boundaries never cut a match, and the subsample never splits a match either.
+  \item \textbf{Tune inside the training partition, grouped by match.} LightGBM uses \code{GridSearchCV(cv=GroupKFold(3))} on a match-complete subsample of at most 180{,}000 snapshots. The GRU selects hidden size and training epochs using a separate match-grouped split of the training data.
   \item \textbf{Never look at the future.} History features use only earlier snapshots of the same round (lags 1 and 3), and the GRU reads the observed prefix only. A dedicated test verifies that adding later snapshots does not change an earlier prediction.
 \end{enumerate}
 
-The chronological test partition is a one-time final evaluation. Our new experiments do not use it; the only test numbers reported in Section~\ref{sec:tactical} come from an earlier archived run of the tactical branch, and they are labelled as such.
+The chronological test partition is reserved for final evaluation. Our new experiments do not use it; the only test numbers reported in Section~\ref{sec:tactical} come from an earlier archived run of the tactical branch, and they are labelled as such.
 
 \subsection{Implementation and hyperparameters}
 
@@ -157,19 +158,19 @@ Model & Settings & Inputs \\
 Logistic Regression & \code{max\_iter}=800, standardised + one-hot & 28 team aggregates \\
 Random Forest & 80 trees, \code{max\_depth}=12, \code{min\_samples\_leaf}=30 & 28 team aggregates \\
 LightGBM & 260 trees, \code{learning\_rate}=0.05, \code{reg\_lambda}=1; grid $\{15/120,\ 31/100,\ 63/200\}$ for \code{num\_leaves}/\code{min\_child\_samples} & 28, 33, 36, 51 or 54 features \\
-GRU & 1 unidirectional layer, hidden 48 or 80, batch 128 rounds, Adam ($\eta=10^{-3}$, weight decay $10^{-4}$), BCE-with-logits, 7 epochs, early-stop patience 2 & observed history of aggregates, one sequence per round \\
+GRU & 1 unidirectional layer, hidden 48 or 80, batch 128 rounds, Adam ($\eta=10^{-3}$, weight decay $10^{-4}$), BCE-with-logits, up to 7 epochs, early-stop patience 2 & observed history of aggregates, one sequence per round \\
 Blend & fixed 0.5/0.5 average of LightGBM and GRU probabilities & both predictions \\
 Environment & Python 3.13, scikit-learn 1.6.1, LightGBM 4.6.0, PyTorch 2.14.1 (CUDA 13.0), SHAP 0.47.1 & --- \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Three feature sets are compared on top of the 28 aggregates: \textbf{33} current-state features (28 + alive/HP/equipment advantages + bomb timer + round index), \textbf{36} (+ the three score-before-round columns), \textbf{51} (+ 18 within-round change features, lags 1 and 3), and \textbf{54} (both families). The score features exist because a 10--2 lead changes what a round means; they are reconstructed from the round table, orientation-corrected at the half, and unavailable (NaN) for the first round and for overtime, which is why they cover 95.8\% of snapshots.
+Four feature sets are compared on top of the 28 aggregates: \textbf{33} current-state features (28 + alive/HP/equipment advantages + bomb timer + round index), \textbf{36} (+ the three score-before-round columns), \textbf{51} (+ 18 within-round change features, lags 1 and 3), and \textbf{54} (both families). The score features are reconstructed from the round table, orientation-corrected at the half, and unavailable (NaN) for the first round and for overtime, which is why they cover 95.8\% of snapshots.
 
 \subsection{AI governance}
 \label{sec:audit}
 
-The project was built with AI assistance under an explicit audit protocol, documented in \code{ai\_governance/}: six constrained prompt entries (at least one per student) and five audited AI-originated flaws, each with root cause and corrected code. Three of them changed our results rather than our wording: categorical buy codes summarised with a mean, dead players zero-padded into spatial statistics, and a baseline trained on a 200{,}000-snapshot cap whose Log-Loss was reported as if computed on the full data. The corrected full-training baseline (558{,}888 snapshots) is what appears in Table~\ref{tab:baseline}; the earlier numbers were retained only as a documented historical experiment. The \code{round\_num} ablation recorded in the audit log was run on validation in an earlier version of Notebook~03, with the same model and data and only that column changed: Log-Loss 0.44498 without it versus 0.44539 with it (Brier 0.15012 vs 0.15029). The round number therefore brings no observed gain; no bootstrap interval was computed for this difference, so we do not call it a significant effect.
+The project was built with AI assistance, documented in \code{ai\_governance/}: six critical prompt entries (at least one per student) and five audit findings, four with documented AI-assisted origins and one with qualified attribution. Three changed our results rather than our wording: categorical buy codes summarised with a mean, dead players zero-padded into spatial statistics, and a baseline trained on a 200{,}000-snapshot cap whose Log-Loss was reported as if computed on the full data. Table~\ref{tab:baseline} uses the corrected full-training baseline (558{,}888 snapshots). A historical validation ablation of \code{round\_num} (commit \code{792b85f}) gave Log-Loss 0.44498 without it versus 0.44539 with it (Brier 0.15012 vs 0.15029). No gain was observed in that run; the ablation was not repeated in the current Notebook~03 and has no dedicated confidence interval.
 
 \section{Results}
 \label{sec:results}
@@ -192,7 +193,7 @@ Random Forest & 0.4508 & 0.4573 & 0.4377 & \textbf{0.1538} & \textbf{0.8573} \\
 \end{tabular}
 \end{table}
 
-Both learned models cut the Log-Loss of the constant model by 34\% relative (0.457 vs 0.693), and their probabilities are already close to the diagonal. The two are separated by 0.0002 Log-Loss, which is far below any interval we can build on 336 validation matches: we do not claim that one is better than the other. Note the direction of the train/validation gap: the Random Forest fits the training data better (0.4508 vs 0.4573) and is therefore the model at risk of overfitting, whereas Logistic Regression scores slightly better on validation than on training, which points to easier validation matches rather than to a better fit.
+Both learned models cut validation Log-Loss by about 34\% relative (0.457 vs 0.692), and their reliability curves are close to the diagonal. The two are separated by only 0.0002 Log-Loss, and without a paired uncertainty interval we do not claim that one is better than the other. The Random Forest has a lower training than validation loss (0.4508 vs 0.4573), suggesting some overfitting. Logistic Regression scores slightly better on validation than on training, which may reflect differences in match difficulty.
 
 \begin{figure}[!ht]
   \centering
@@ -230,14 +231,14 @@ LightGBM (GridSearchCV) & 33 & \textbf{0.44560} & 0.15033 & 0.86077 \\
 \end{tabular}
 \end{table}
 
-Three conclusions, in decreasing order of size. First, the \emph{algorithm} matters: gradient boosting beats the linear model by 0.0114 Log-Loss on exactly the same 28 columns. Second, our \emph{engineered} features are worth almost nothing on top of that (0.00015): the grid search selected the least flexible configuration (\code{num\_leaves}=15, \code{min\_child\_samples}=120) for all four feature sets, with cross-validated Log-Loss between 0.4610 and 0.4627 and a fold standard deviation around 0.006 --- larger than the differences between the four configurations. Third, \emph{tuning} returned the original setting, so the honest statement is that our search found no gain, not that tuning is useless. This is the kind of result that a leaderboard would hide.
+Three conclusions, in decreasing order of size. First, the \emph{algorithm} matters: gradient boosting beats the linear model by 0.0114 Log-Loss on exactly the same 28 columns. Second, our \emph{engineered} features add only 0.00015 on top of that. The grid search selected the smallest number of leaves (\code{num\_leaves}=15, \code{min\_child\_samples}=120) for all four feature sets, with cross-validated Log-Loss between 0.4610 and 0.4627 and a fold standard deviation around 0.006 --- larger than the differences between the four configurations. Third, \emph{tuning} returned the original setting, so our limited search found no gain, not that tuning is useless. This is the kind of result that a leaderboard would hide.
 
 \subsection{Round history, GRU and blend, with match-level uncertainty}
 
 \begin{table}[!ht]
 \centering
 \small
-\caption{Advanced models on the validation partition (Notebook~03). The interval is a 95\% match-level bootstrap of the improvement over static LightGBM (``Current state''); resampling whole matches keeps the correlation structure of the data.}
+\caption{Advanced models on the validation partition (Notebook~03). The interval is a 95\% match-level bootstrap (1,000 resamples) of the improvement over static LightGBM (``Current state''); resampling whole matches keeps the correlation structure of the data.}
 \label{tab:advanced}
 \begin{tabular}{lrrr}
 \toprule
@@ -269,7 +270,7 @@ Full-round GRU & 0.44775 & 0.4251 & $[\,-0.00436,\ +0.00019\,]$ \\
   \label{fig:advanced}
 \end{figure}
 
-The GRU alone is \emph{worse} than a static tree model (0.44775 vs 0.44560), and adding the score history does not rescue it (0.44580). The blend is the best point estimate at 0.44469, a gain of 0.00091 over static LightGBM --- but the bootstrap interval crosses zero, so the correct reading is ``no evidence of a gain'', not ``a small gain''. Conversely, the within-round change features alone give a smaller but \emph{interval-separated} improvement ($+0.00049$, $[\,+0.00013,\ +0.00086\,]$). We consider this the most defensible positive result of the modelling work, and it is not the largest number in the table.
+The GRU alone is worse than a static tree model (0.44775 vs 0.44560), and adding score history does not reverse this ranking (0.44580). The blend gives the best point estimate at 0.44469, a gain of 0.00091, but its bootstrap interval includes zero: the improvement is not established. Within-round changes alone give a smaller gain ($+0.00049$, $[\,+0.00013,\ +0.00086\,]$). This is the most defensible positive finding of the exploratory comparisons, although the intervals are not adjusted for multiple comparisons.
 
 \subsection{Calibration}
 
@@ -300,29 +301,30 @@ Full-round GRU & 0.01400 & 0.44775 & 0.15106 \\
   \label{fig:reliability}
 \end{figure}
 
-Every fitted model is well calibrated at the 1.5\% level, which is what the broadcast use case needs. The interesting result is a \emph{ranking inversion}: the model with the best Log-Loss (the blend) ranks fifth on ECE, and the GRU, the worst model on Log-Loss, is also the worst calibrated. Log-Loss rewards sharpness as well as calibration, and the blend is sharper than it is honest; averaging two differently-calibrated models moves the score without moving the calibration. ECE is a binned summary and depends on the binning, so we report it as a complement to the reliability plot, not as a verdict.
+All seven advanced models have low validation ECE. For ten equal-width probability bins $B_m$, we compute $\mathrm{ECE}=\sum_{m=1}^{10}(|B_m|/n)|\bar{y}_m-\bar{p}_m|$, where the bars denote bin averages. The best Log-Loss model (the blend) ranks fifth on ECE, and the GRU ranks last on both metrics. Log-Loss rewards accurate and informative probabilities; the blend improves it while its ECE worsens relative to static LightGBM. ECE depends on binning and does not by itself establish readiness for deployment.
 
 \subsection{Where does the sequence model help?}
 
 \begin{figure}[!ht]
   \centering
   \includegraphics[width=0.78\linewidth]{gru_vs_static_segments_nb03.png}
-  \caption{Segment-wise comparison of the static LightGBM and the GRU (positive would mean the GRU is better). The GRU loses in all ten segments, most in the states where the current snapshot is already informative (equal alive counts, early round).}
+  \caption{Segment-wise comparison of static LightGBM and GRU (positive would mean the GRU is better). The GRU underperforms in all ten evaluated segments, with the largest deficits at equal alive counts and 75--100~s elapsed.}
   \label{fig:segments}
 \end{figure}
 
-The average hides a consistent pattern: the GRU never wins. The largest deficits appear where the current state is most informative (equal alive counts: $-0.0030$; 75--100~s elapsed: $-0.0031$), and the smallest where it is least informative (unequal alive counts: $-0.0012$; after the plant: $-0.0017$). This is a plausible failure mode: a sequence model trained on a 5-second grid with seven epochs has to learn the dynamics of a round from scratch, while the tree ensemble already receives the differences we engineered explicitly. We report it because a negative result obtained under a controlled protocol is a result; deleting it would make the blend look better than it is.
+The average hides a consistent pattern: the GRU underperforms in all ten evaluated segments. The largest deficits occur at equal alive counts ($-0.0030$) and 75--100~s elapsed ($-0.0031$). The smaller deficits occur with unequal alive counts ($-0.0012$) and after the plant ($-0.0017$). The current state may already summarise much of the useful history. The 5-second sampling grid and limited GRU capacity and training budget may also contribute. These are possible explanations, not established causes.
 
 \subsection{Tactical branch: 30-second plant prediction and SHAP}
 \label{sec:tactical}
 
-The second branch reuses the same partitions with a different question and a different feature set: positions are summarised by distance to two plotted bombsite centres (estimated from observed plants; separation 2{,}968 map units, which defines ``near'' at 742 and ``support'' at 1{,}781 units), giving 20 site-pressure features and 15 momentum features (change of pressure over three snapshots, normalised per 15~s).
+The second branch reuses the same partitions with a different question and feature set: positions are summarised by distance to two bombsite centres (estimated exclusively from training plants; separation 2{,}968 map units, defining ``near'' at 742 and ``support'' at 1{,}781 units), giving 20 site-pressure features and 15 momentum features (change over three snapshots, normalised per 15~s).
 
 \begin{table}[!ht]
 \centering
 \small
 \caption{Tactical branch (Notebook~04). Validation numbers come from the committed run; the test column is one archived run of the earlier tactical configuration and was not recomputed.}
 \label{tab:tactical}
+\setlength{\tabcolsep}{3pt}
 \begin{tabular}{llrrr}
 \toprule
 Task & Model & Validation Log-Loss & Archived test Log-Loss & Test ROC-AUC \\
@@ -335,7 +337,7 @@ Plant in 30~s & + Pressure and momentum & 0.16748 & \textbf{0.16560} & \textbf{0
 \end{tabular}
 \end{table}
 
-The plant task is the easier and the more useful of the two: a Log-Loss of 0.167 against a 9.8\% base rate, with average precision 0.686, means the model orders pre-plant snapshots well. Per site, the plant rate is 12.6\% at A and 6.9\% at B, and the model reproduces that asymmetry (average precision 0.684 vs 0.686) rather than collapsing to the global rate.
+For the plant task, a validation Log-Loss of 0.167 and average precision of 0.686, against a 9.8\% positive base rate, indicate useful discrimination. Per-site plant rates are 12.6\% at A and 6.9\% at B, with average precision of 0.684 and 0.686 respectively. Absolute Log-Loss is not directly comparable between tasks with different target prevalences.
 
 \begin{figure}[!ht]
   \centering
@@ -344,7 +346,7 @@ The plant task is the easier and the more useful of the two: a Log-Loss of 0.167
   \label{fig:shap}
 \end{figure}
 
-The attributions are consistent with the domain and with our error analysis: the round-win model relies on advantages, the plant model on pressure near a site. They are also a warning. SHAP values inherit the model's biases: ``planted'' has a large contribution not because planting causes defeat but because our model sees few states in which a plant is followed by a CT win.
+The attributions are consistent with the domain: the round-win model relies on advantages, and the plant model on pressure near a site. SHAP describes how the fitted model uses its inputs. A large contribution from ``planted'' reflects an association learned by the model, not an isolated causal effect of the plant on the outcome.
 
 \subsection{Error analysis: where the model is confidently wrong}
 
@@ -365,26 +367,26 @@ After plant & 19{,}426 & 0.2107 \\
 \end{tabular}
 \end{table}
 
-The most confident errors are informative in the same way: a snapshot with a full T-side alive and four CTs down is predicted at $p=0.006$ and the round is nevertheless won by CT (Log-Loss 5.11), and a 3v0 for CT is predicted at $p=0.992$ and lost (4.83). Figure~\ref{fig:confident} decomposes one such case: every large contribution points the wrong way, because the state genuinely looks decided and the information that will decide it (a clutch, a utility mistake) is not in the snapshot. This is a limit of the observation model, not a bug we can tune away, and it explains why our Log-Loss floor sits around 0.44 rather than near 0.3.
+The most confident errors are informative: a snapshot with a full T-side alive and four CTs down is predicted at $p=0.006$, yet CT wins (Log-Loss 5.11); a 3v0 for CT is predicted at $p=0.992$, yet CT loses (4.83). Figure~\ref{fig:confident} decomposes one such case: the model relies on features that make the state appear decided. Missing information, such as utility and later events, may explain some errors. This suggests limitations of the observed features, but does not establish a lower bound on achievable Log-Loss.
 
 \begin{figure}[!ht]
   \centering
   \includegraphics[width=0.62\linewidth]{confident_error_shap_nb04.png}
-  \caption{SHAP decomposition of one confident error: the model is certain, and each feature that drives the decision is consistent with its certainty. No amount of calibration would fix this case; only new information would.}
+  \caption{SHAP decomposition of one confident error: the main contributions support the wrong outcome. Recalibration could reduce overconfidence, while richer observations could help distinguish such states.}
   \label{fig:confident}
 \end{figure}
 
 \section{Discussion and conclusion}
 
-\textbf{Did we answer the business case?} Yes, with a qualification. A snapshot model can estimate CT round-win probability on Mirage with a validation Log-Loss of 0.4456 (trees) and 0.4447 (blend), against 0.6924 for a constant model. Those probabilities are usable: every fitted model has an ECE below 0.015, and the reliability curves track the diagonal. That is the property a broadcast or review tool actually needs. The qualification is that our best model is not demonstrably better than the simpler one: the blend's advantage is 0.00091 with an interval that includes zero, and the only interval-separated gain is the 0.00049 obtained with within-round change features.
+\textbf{Did we answer the business case?} Yes, with a qualification. A snapshot model can estimate CT round-win probability on Mirage with a validation Log-Loss of 0.4456 (trees) and 0.4447 (blend), against 0.6924 for a constant model. The seven advanced models have ECE below 0.015 and the reliability curves track the diagonal, encouraging results for a possible broadcast or review tool. However, the blend's advantage of 0.00091 is not statistically established, and the only interval-separated gain is 0.00049 from within-round changes. A final independent test of the selected new model is still missing.
 
-\textbf{How does this compare with the state of the art?} The CS2RB authors report a four-seed mean test Log-Loss of $0.4488\pm0.0003$ for XGBoost on Mirage with 28 aggregates, 0.4498 for an MLP, 0.4489 for Deep Sets and $0.4486\pm0.0005$ for a Set Transformer~\cite{cs2rb}. Our archived tactical test run reaches 0.44877, numerically in that range, and our new validation models are slightly below it. We refuse to call this a state-of-the-art result, for three reasons: our scores are validation scores while theirs are test scores; we use engineered features and a different algorithm; and our tactical test number is a single run, not a four-seed mean. A like-for-like comparison would require the same features, the same split, the same seed protocol and an evaluation on the frozen test partition, which we did not run.
+\textbf{How does this compare with the state of the art?} The CS2RB authors report a four-seed mean test Log-Loss of $0.4488\pm0.0003$ for XGBoost on Mirage with 28 aggregates, 0.4498 for an MLP, 0.4489 for Deep Sets and $0.4486\pm0.0005$ for a Set Transformer~\cite{cs2rb}. Our archived tactical test run reaches 0.44877, numerically in that range. We do not claim a state-of-the-art result: the new scores are validation scores, the tactical model uses different features and an algorithm, and its test result is a single run. A like-for-like comparison requires the same features, split, seed protocol and a frozen test evaluation.
 
-\textbf{Failure modes we would flag to a user.} (i) Correlated snapshots: intervals must resample matches, and a reader who treats 120{,}535 rows as independent will be over-confident by an order of magnitude. (ii) One map: Mirage-specific site geometry does not transfer to Nuke without re-fitting. (iii) Sequence modelling did not pay off in our setting; a stronger GRU (more epochs, learned embeddings, longer horizon) might, but we have no evidence for it. (iv) Confident errors of the kind in Figure~\ref{fig:confident} are irreducible from snapshot data. (v) The 30-second plant model predicts a plant, not a site take: those are different labels, and our distances ignore walls, utility and visibility.
+\textbf{Failure modes we would flag to a user.} (i) Correlated snapshots: treating 120{,}535 rows as independent would underestimate uncertainty. (ii) One map: Mirage-specific geometry does not transfer directly to Nuke. (iii) The GRU did not improve on static trees in our setting; a stronger GRU might, but we have no evidence for it. (iv) Confident errors in Figure~\ref{fig:confident} suggest missing predictive information. (v) The plant model predicts a plant, not a site take: our distances ignore walls, utility and visibility.
 
-\textbf{What we would do next, in order.} Run the matched 28-feature benchmark on the frozen test partition once, with the published protocol, so the comparison becomes legitimate. Extend the pipeline to two or three maps to test transfer. Add post-hoc calibration (isotonic or Platt) and verify that ECE improves without destroying sharpness. Finally, replace per-snapshot attribution with an attribution \emph{over time} --- how each feature moved the probability between two snapshots --- which is what a coaching tool would actually display, and which we have not implemented.
+\textbf{What we would do next, in order.} Freeze the selected model and evaluate it on a genuinely independent test set; then reproduce the matched 28-feature benchmark. Extend the pipeline to other maps to test transfer. Fit post-hoc calibration (isotonic or Platt) on separate calibration data and evaluate it independently. Finally, investigate how each feature contributes to changes in predicted probability between snapshots, a capability we have not implemented.
 
-\textbf{Closing note on method.} Three of our intermediate results were wrong and were caught by auditing the AI-generated code rather than by re-reading the prose: a mean computed over a categorical buy code, dead players zero-padded into spatial statistics, and a baseline reported on a 200{,}000-snapshot cap. We also kept two results that do not flatter us --- the GRU losing everywhere and the blend's interval crossing zero --- because a report whose leaderboard has no uncertainty is not a report we would trust ourselves.
+\textbf{Closing note on method.} Three intermediate results were corrected through code review: a mean computed over a categorical buy code, dead players zero-padded into spatial statistics, and a baseline reported on a 200{,}000-snapshot cap. We retained the negative results as well: the GRU underperforms in all evaluated segments and the blend's confidence interval includes zero. These findings are useful for choosing a simpler, more defensible model.
 
 \begin{thebibliography}{9}
 \small
@@ -398,6 +400,7 @@ The most confident errors are informative in the same way: a snapshot with a ful
 \bibitem{ruta} F.~Ruta et al. ChatGPT for Univariate Statistics: Validation of AI-Assisted Data Analysis in Healthcare Research. \emph{Journal of Medical Internet Research}, 2025.
 \end{thebibliography}
 
+\clearpage
 \appendix
 
 \section{Team, module ownership and reproduction}
@@ -405,7 +408,7 @@ The most confident errors are informative in the same way: a snapshot with a ful
 \begin{table}[!ht]
 \centering
 \small
-\caption{Team members and module ownership. Each student owns one module end to end and can defend every line of it; the governance logs attribute the prompts and the audited flaws per student.}
+\caption{Team members and module ownership. Each student owns one module end to end; the governance logs attribute the prompts and the audited flaws per student.}
 \begin{tabular}{>{\raggedright\arraybackslash}p{3.9cm}>{\raggedright\arraybackslash}p{1.3cm}>{\raggedright\arraybackslash}p{8.9cm}}
 \toprule
 Student & Module & Responsibility \\
@@ -421,7 +424,7 @@ Alexandre Flavigny & M3 & Advanced models and explainability: round-history feat
 \begin{table}[!ht]
 \centering
 \small
-\caption{Where each number in this report comes from. All notebooks are committed with their execution outputs.}
+\caption{Where each number in this report comes from. Notebook~01 has five verification cells without saved outputs; these are documented in the governance log.}
 \begin{tabular}{>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{9.9cm}}
 \toprule
 Artifact & Content \\
@@ -431,12 +434,12 @@ Artifact & Content \\
 \code{notebooks/\allowbreak{}03\_\allowbreak{}advanced\_\allowbreak{}models.ipynb} & LightGBM comparison (Table~\ref{tab:controlled}), round history, GRU, blend, bootstrap intervals (Table~\ref{tab:advanced}), ECE (Table~\ref{tab:ece}). \\
 \code{notebooks/\allowbreak{}04\_\allowbreak{}final\_\allowbreak{}analysis\_\allowbreak{}contract\_\allowbreak{}ready.ipynb} & Tactical branch, 30-second plant model, SHAP attribution, error analysis (Tables~\ref{tab:tactical}--\ref{tab:errors}). \\
 \code{src/data.py} & Shared column contract, RAM-safe loaders, split and coverage verification, \code{GroupKFold} utilities. \\
-\code{ai\_governance/} & \code{CONTRIBUTIONS.md} (module ownership), \code{PROMPT\_LOG.md} (six constrained interactions), \code{AI\_AUDIT.md} (five caught flaws with fixes). \\
+\code{ai\_governance/} & \code{CONTRIBUTIONS.md} (module ownership), \code{PROMPT\_LOG.md} (six critical interactions), \code{AI\_AUDIT.md} (five audit findings). \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Data are not committed (232~MB per map). The notebooks download them into a documented \code{data/} layout with pinned dependencies (\code{requirements.txt}); the Docker-free reproduction path is a plain \code{python -m pip install -r requirements.txt} followed by an in-order run. Seeds are fixed at 42.
+Data are not committed (232~MB per map); the required files and layout are documented in the README. Install pinned dependencies with \code{python -m pip install -r requirements.txt} in a compatible CUDA~13.0 environment. CPU-only systems require a compatible PyTorch wheel instead; see \code{REPRODUCIBILITY.md}. A structural check on Windows with Python~3.12.10 found 85/85 counted code-cell executions and no saved errors. Run notebooks in order; the archived test results are not recomputed. Seeds are fixed at 42. A clean-environment installation remains unverified.
 
 \clearpage
 \section{Self-assessment: bonus and malus}
@@ -444,17 +447,17 @@ Data are not committed (232~MB per map). The notebooks download them into a docu
 \begin{table}[!ht]
 \centering
 \small
-\caption{Honest self-assessment against the grading grid, as requested by the brief.}
+\caption{Self-assessment against the grading criteria.}
 \begin{tabular}{>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{9.6cm}}
 \toprule
 Criterion & Our position \\
 \midrule
-English (bonus) & Entire report, notebooks and governance files in English. \\
-LaTeX (bonus) & Written in LaTeX with tables, sub-figures and a manual bibliography; no template boilerplate. \\
-Clarity (bonus/malus) & Structured along the imposed template, with the numbers in tables and the interpretation in prose. \\
-Uncertainty & Every comparison that matters carries a match-level bootstrap interval; the negative results are kept. \\
-Failure modes & Five specific modes discussed, one per subsection of Section~5, including an irreducible error case. \\
-Known weakness & One map only; no like-for-like test benchmark; the \code{round\_num} ablation has no confidence interval; a full clean-environment re-installation of the Python stack is not verified. \\
+English (requirement) & Entire report, notebooks and governance files in English. \\
+LaTeX (bonus) & Written in LaTeX with tables, sub-figures and a manual bibliography. \\
+Clarity (bonus/malus) & Structured along the recommended template, with numbers in tables and interpretation in prose. \\
+Uncertainty & Advanced-model comparisons include match-level bootstrap intervals; negative results are retained. \\
+Failure modes & Five specific limitations, including confident errors and restricted external validity. \\
+Known weakness & One map; no matched final-test benchmark; historical round-number ablation not rerun in Notebook~03; clean-environment installation not verified. \\
 \bottomrule
 \end{tabular}
 \end{table}

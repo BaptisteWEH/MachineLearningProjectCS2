@@ -225,6 +225,15 @@ This entry demonstrates a constrained **review iteration**, not the exact origin
 
 **References:** `src/data.py`; historically executed Drive copies (`03_spatiotemporal_sequences_contract_ready.ipynb` and `04_final_analysis_contract_ready.ipynb`), the Notebook 03 copy also committed in `792b85f` (ablation in cell 19; removed in `809f501`, recoverable from git history); current repository files `notebooks/03_advanced_models.ipynb` and `notebooks/04_final_analysis_contract_ready.ipynb`.
 
+
+### Final submission review (11 December 2026)
+
+Alexandre asked ChatGPT to review the final scientific report and the three governance/reproducibility criteria. He requested small corrections while retaining the team's writing and asked that the latest team commit be checked before modifying files. Verbatim excerpt: “actually my teamate pushed and changed the github so verify it before modifying please”. The subsequent request was “ok then let's do those changes quickly those three to get 14/14 fast”.
+
+The review used the current repository and existing saved outputs rather than generating new results. The AI-assisted edits correct the distinction between LightGBM and the XGBoost reference, the interpretation of match dependence and confidence intervals, the calibration discussion, and the limitations of sequence and snapshot models. They preserve the historical round-number ablation and the validation/test distinction. The original model settings, measured scores, notebook code and test protocol are unchanged. The review also produced a structural Python verifier and a proposed CPU dependency profile; the latter is not yet a verified installation.
+
+Alexandre ran the verifier locally on Windows with Python 3.12.10 and reported zero failed checks: 35/35, 15/15, 21/21 and 14/14 counted code-cell executions, with zero saved Python errors. The documentation and verifier were pushed in commit `3e973c6`. This establishes the archive's structural consistency, not a clean dependency installation or a fresh notebook run. The AI-assisted final report revision and further verification documentation are disclosed here as a follow-up to Entry #5, not a seventh high-stakes prompt or an invented historical AI interaction.
+
 ---
 
 ## Prompt Log Entry #6 — M1 Anti-Leakage: human-constrained audit → validated plan → verified implementation (Week 1 close)

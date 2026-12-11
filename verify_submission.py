@@ -21,6 +21,7 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--root',type=Path,default=Path.cwd())
     p.add_argument('--environment',action='store_true',help='Check actual installed versions and imports')
+    p.add_argument('--requirements',default='requirements.txt',help='Pinned profile to check, relative to project root (e.g. requirements-cpu.txt)')
     p.add_argument('--data',action='store_true',help='Check dataset schema and split metadata; do not score test')
     a=p.parse_args(); root=a.root.resolve(); failures=[]
     def check(ok,msg):
@@ -36,9 +37,10 @@ def main():
         errors=sum(o.get('output_type')=='error' for c in cells for o in c.get('outputs',[]))
         check(len(cells)==n and executed==n and errors==0,f'{name}: {executed}/{len(cells)} counted executions, {errors} saved errors')
     if a.environment:
-        req=root/'requirements.txt'
+        req=root/a.requirements
+        check(req.is_file(), f'Dependency profile: {req.name}')
         if req.is_file():
-            pins=dict(line.strip().split('==',1) for line in req.read_text().splitlines() if '==' in line and not line.lstrip().startswith('#'))
+            pins=dict(line.strip().split('==',1) for line in req.read_text(encoding='utf-8').splitlines() if '==' in line and not line.lstrip().startswith('#'))
             for package, module in IMPORTS.items():
                 try:
                     installed=md.version(package); importlib.import_module(module)

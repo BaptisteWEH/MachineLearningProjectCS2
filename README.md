@@ -32,9 +32,11 @@ MachineLearningProjectCS2/
 │   ├── 03_advanced_models.ipynb
 │   └── 04_final_analysis_contract_ready.ipynb
 ├── report/
-│   ├── Week1_Specification.md
-│   ├── Week1_Specification.tex
-│   └── Week2_Report/
+│   ├── Report_Group_XX.tex        # final report (source)
+│   ├── Report_Group_XX.pdf        # final report (compiled, 11 pages)
+│   ├── figures/                   # figures of the final report
+│   ├── Week1_Specification.md / .tex / .pdf
+│   └── Week2_Report/              # .tex + .pdf + figures
 └── ai_governance/
     ├── CONTRIBUTIONS.md
     ├── PROMPT_LOG.md
@@ -150,7 +152,7 @@ The original tactical test-run evidence is retained in the team's shared materia
 - Snapshot observations are correlated within rounds and matches; uncertainty analyses should resample at match level rather than treating every snapshot as independent.
 - Approximate bombsite proximity ignores walls, visibility, utility usage and true tactical site control. A predicted near-term bomb plant is not a direct site-take label.
 - PyTorch is now pinned to the build reported by the successful Notebook 03 Colab run. What is still missing is a clean-environment (CPU-only) end-to-end re-installation check, and an explicit CPU/GPU installation policy for readers without an NVIDIA GPU. Five Notebook 01 verification code cells (the `src/data.py` contract, split, coverage, grouped-fold and sentinel checks) still have no saved outputs in the committed notebook; their results are documented in the governance log instead.
-- **Missing deliverable:** the final report (`report/Report_Group_XX.pdf`) is not yet written; `report/` currently holds the Week 1 specification and the Week 2 report only. No LaTeX build is stored in the repository, so the `.tex` sources must be compiled (any standard TeX distribution or Overleaf) before submission.
+- **Before submission:** replace `XX` with the actual group number in `report/Report_Group_XX.{tex,pdf}` (the file name is also the name required for the Moodle archive), and recompile if the sources are edited. The three PDFs in `report/` were compiled with Tectonic (TeX Live bundle, XeTeX engine) and are stored in the repository, so the sources can be checked without any local installation.
 
 ## Team and responsible AI usage
 
